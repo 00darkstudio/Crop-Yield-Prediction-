@@ -1,0 +1,2341 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartCrop-Crop Yield Prediction Tool</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="footer.css">
+  <link rel="stylesheet" href="features.css">
+  <link rel="stylesheet" href="chatbot.css">
+  <script src="translations.js" defer></script>
+  <script src="chatbot.js" defer></script>
+  <style id="app-style">
+    .step {
+      display: none;
+    }
+
+    .step.active {
+      display: block;
+    }
+
+    .progress-bar {
+      transition: width 0.3s ease;
+    }
+
+    /* Tooltip */
+    .tooltip {
+      position: relative;
+      display: inline-block;
+    }
+
+    .tooltip .tooltip-text {
+      visibility: hidden;
+      width: 240px;
+      background: url('image2.png') center/cover no-repeat, #333;
+      /* image + fallback color */
+      color: #fff;
+      text-align: center;
+      border-radius: 6px;
+      padding: 8px;
+      position: absolute;
+      z-index: 1;
+      bottom: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .tooltip:hover .tooltip-text {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    /* Form error */
+    .form-error {
+      color: #ef4444;
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+    }
+
+    /* Ensure Mermaid diagram has visible area */
+    .mermaid {
+      min-height: 240px;
+    }
+
+    /* Full-width flow container */
+    .flow-wide {
+      width: 100vw;
+      margin-left: 50%;
+      transform: translateX(-50%);
+    }
+
+    /* Make Mermaid SVG responsive */
+    .mermaid svg {
+      width: 100% !important;
+      height: auto !important;
+    }
+
+    /* Predict page layout refinements for cleaner alignment */
+    .form-section {
+      max-width: 800px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    .action-row button {
+      min-height: 44px;
+    }
+
+    @media (max-width: 640px) {
+      .action-row button {
+        width: 100%;
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .step-title {
+        font-size: 1.25rem;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+  <!-- Header -->
+  <header>
+    <div class="logo"><a href="index.html"><i class="fa-solid fa-leaf"></i> SmartCrop</a></div>
+
+    <nav>
+      <ul>
+        <li><a href="home.html"><i class="fa-solid fa-house"></i> Home</a></li>
+        <li><a href="features.html"><i class="fa-solid fa-bolt"></i> Features</a></li>
+        <li><a href="predict.html"><i class="fa-solid fa-chart-line"></i> Predict</a></li>
+        <li><a href="insights.html"><i class="fa-solid fa-lightbulb"></i> Insights</a></li>
+        <li><a href="contact.html"><i class="fa-solid fa-envelope"></i> Contact</a></li>
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-3">
+      <!-- Language Selector -->
+      <select id="lang-select" aria-label="Language"
+        class="px-2 py-1 border rounded-md text-sm transition-colors duration-200 hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-400 text-black">
+        <option value="en" selected>English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="ta">தமிழ்</option>
+        <option value="te">తెలుగు</option>
+      </select>
+
+      <a href="login.html" class="login-btn" id="auth-btn"><i class="fa-solid fa-user"></i> Login</a>
+    </div>
+  </header>
+
+  <script>
+    function getUser() {
+      try {
+        return JSON.parse(localStorage.getItem('sc_user') || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    function updateAuthUI() {
+      const user = getUser();
+      const authBtn = document.getElementById('auth-btn');
+      if (!authBtn) return;
+
+      if (user) {
+        authBtn.innerHTML = `<i class="fa-solid fa-user-circle"></i> ${user.name || user.email}`;
+        authBtn.href = 'javascript:void(0)';
+      } else {
+        authBtn.innerHTML = '<i class="fa-solid fa-user"></i> Login';
+        authBtn.href = 'login.html';
+      }
+    }
+
+    // Check auth immediately
+    document.addEventListener('DOMContentLoaded', function () {
+      updateAuthUI();
+
+      // Protect this page
+      if (!getUser()) {
+        alert('Please login to access the prediction tool.');
+        window.location.href = 'login.html';
+      }
+    });
+  </script>
+
+
+  <main class="container mx-auto px-4 py-8 max-w-4xl">
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6 form-section">
+      <div class="mb-6 text-center">
+        <div class="mb-4">
+          <i class="fas fa-seedling text-6xl text-green-600 mb-4"></i>
+        </div>
+        <h2 class="text-3xl font-bold text-gray-800 mb-2" data-i18n="title">🌾 SmartCrop Yield Predictor</h2>
+        <p class="text-lg text-gray-600 mb-4" data-i18n="subtitle">Find out how much crop you can grow on your land!</p>
+        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+          <p class="text-green-800 font-medium">
+            <i class="fas fa-lightbulb mr-2"></i>
+            <span data-i18n="introTip">Just answer a few simple questions about your farm, and we'll tell you how much
+              crop you can expect to harvest!</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mb-8">
+        <div class="flex justify-between mb-2 text-sm font-medium">
+          <span id="progress-text">Step 1 of 4: <span data-i18n="step1">Where is your farm?</span></span>
+          <span id="progress-percentage">25%</span>
+        </div>
+        <div class="h-3 bg-gray-200 rounded-full">
+          <div id="progress-bar" class="progress-bar h-3 bg-green-500 rounded-full" style="width: 25%"></div>
+        </div>
+        <p class="text-xs text-gray-500 mt-1">Don't worry - we'll help you with each step!</p>
+      </div>
+
+      <!-- Multi-step Form -->
+      <form id="yield-prediction-form">
+        <!-- Step 1: Farm Location -->
+        <div id="step1" class="step active form-section">
+          <div class="text-center mb-6">
+            <i class="fas fa-map-marker-alt text-4xl text-blue-600 mb-3"></i>
+            <h3 class="step-title text-2xl font-bold text-gray-800 mb-2" data-i18n="step1Title">📍 Where is your farm
+              located?</h3>
+            <p class="text-gray-600" data-i18n="step1Desc">We need to know where your farm is to check the weather and
+              soil conditions in your area.</p>
+          </div>
+
+          <div class="mb-6">
+            <!-- Easy Location Button -->
+            <div class="text-center mb-6">
+              <button type="button" id="use-location"
+                class="px-8 py-4 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition text-lg font-medium shadow-lg"
+                aria-label="Use my location">
+                <i class="fas fa-location-arrow mr-3"></i><span data-i18n="useLocation">📍 Find My Farm Location
+                  Automatically</span>
+              </button>
+              <p class="text-sm text-gray-600 mt-3">
+                <i class="fas fa-shield-alt text-green-600 mr-1"></i>
+                <span data-i18n="privacyShort">Safe and private - we only use your location to help with farming
+                  advice</span>
+              </p>
+
+              <!-- Location Display Area -->
+              <div id="location-display"
+                class="hidden mt-4 bg-green-50 border border-green-200 rounded-lg p-4 text-left">
+                <div class="flex items-start">
+                  <div class="flex-shrink-0">
+                    <i class="fas fa-map-marker-alt text-green-600 text-2xl mt-1"></i>
+                  </div>
+                  <div class="ml-3 flex-1">
+                    <h4 class="font-bold text-green-800 text-lg">📍 Your Location</h4>
+                    <p id="location-name" class="text-green-700 font-medium text-base mt-1">Detecting...</p>
+                    <p id="location-coords" class="text-green-600 text-sm mt-1"></p>
+                  </div>
+                  <button type="button" id="change-location"
+                    class="text-green-600 hover:text-green-800 text-sm underline">
+                    <i class="fas fa-edit mr-1"></i>Change
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Manual Entry (Hidden by default) - Search by Place Name -->
+            <div id="manual-location" class="hidden">
+              <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                <h4 class="font-medium text-blue-800 mb-2">
+                  <i class="fas fa-search mr-2"></i>Search for your farm location
+                </h4>
+                <p class="text-blue-700 text-sm">Type your village, town, or area name below. We'll find it for you!</p>
+              </div>
+
+              <div class="mb-4">
+                <label for="place-search" class="block text-gray-700 font-medium mb-2">
+                  <i class="fas fa-map-marker-alt mr-1 text-green-600"></i>
+                  Enter your Village/Town/Area name
+                </label>
+                <div class="flex gap-2">
+                  <input type="text" id="place-search" name="place-search"
+                    placeholder="Example: Koramangala, Bangalore or Vijayawada"
+                    class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-lg">
+                  <button type="button" id="search-place-btn"
+                    class="px-6 py-3 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition font-medium">
+                    <i class="fas fa-search mr-2"></i>Search
+                  </button>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">
+                  <i class="fas fa-lightbulb text-yellow-500 mr-1"></i>
+                  Tip: Add your district name for better results (e.g., "Anantapur, Andhra Pradesh")
+                </p>
+              </div>
+
+              <!-- Search Results -->
+              <div id="search-results" class="hidden mb-4">
+                <h5 class="font-medium text-gray-700 mb-2">
+                  <i class="fas fa-list mr-1"></i>Select your location:
+                </h5>
+                <div id="search-results-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+              </div>
+
+              <!-- Hidden fields for actual coordinates -->
+              <input type="hidden" id="latitude" name="latitude">
+              <input type="hidden" id="longitude" name="longitude">
+              <div class="form-error hidden" id="latitude-error"></div>
+              <div class="form-error hidden" id="longitude-error"></div>
+            </div>
+
+            <div class="text-center mt-4">
+              <button type="button" id="toggle-manual" class="text-blue-600 hover:text-blue-800 text-sm underline">
+                <i class="fas fa-search mr-1"></i>🔍 Search by village/town name instead
+              </button>
+            </div>
+          </div>
+          <div class="flex justify-end action-row">
+            <button type="button" id="next-to-step2"
+              class="bg-green-600 text-white px-8 py-3 rounded-lg hover:bg-green-700 transition text-lg font-medium w-full sm:w-auto">
+              Continue to Next Step <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Crop and Soil Information -->
+        <div id="step2" class="step form-section">
+          <div class="text-center mb-6">
+            <i class="fas fa-seedling text-4xl text-green-600 mb-3"></i>
+            <h3 class="step-title text-2xl font-bold text-gray-800 mb-2" data-i18n="step2Title">🌱 What crop do you want
+              to grow?</h3>
+            <p class="text-gray-600" data-i18n="step2Desc">Tell us about your crop and soil so we can give you the best
+              advice.</p>
+          </div>
+
+          <div class="mb-6">
+            <div class="mb-6">
+              <label for="crop-type" class="block text-gray-700 font-bold mb-3 text-lg">
+                <i class="fas fa-leaf mr-2"></i><span data-i18n="cropLabel">Choose your crop (optional):</span>
+              </label>
+              <select id="crop-type" name="crop-type"
+                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-lg">
+                <option value="">🌾 Let SmartCrop recommend</option>
+                <option value="wheat">🌾 Wheat</option>
+                <option value="rice">🌾 Rice</option>
+                <option value="corn">🌽 Corn (Maize)</option>
+                <option value="soybean">🫘 Soybean</option>
+                <option value="potato">🥔 Potato</option>
+                <option value="tomato">🍅 Tomato</option>
+                <option value="cotton">☁️ Cotton</option>
+              </select>
+              <p class="text-sm text-gray-500 mt-2">
+                <i class="fas fa-info-circle mr-1"></i>
+                <span data-i18n="cropHelp">Leave blank to get the best crop recommendation for your soil and
+                  weather.</span>
+              </p>
+            </div>
+
+            <!-- Soil Information -->
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+              <h4 class="font-bold text-blue-800 mb-3">
+                <i class="fas fa-flask mr-2"></i><span data-i18n="soilTitle">About Your Soil</span>
+              </h4>
+              <p class="text-blue-700 text-sm mb-4" data-i18n="soilIntro">Don't worry if you don't know these numbers -
+                we can help you estimate!</p>
+
+              <div class="mb-4">
+                <label for="soil-type" class="block text-gray-700 font-medium mb-2">
+                  <i class="fas fa-mountain mr-1"></i>Soil Type
+                </label>
+                <select id="soil-type" name="soil-type"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-lg">
+                  <option value="">Select soil type</option>
+                  <option value="loam">Loam (best balance)</option>
+                  <option value="sandy">Sandy</option>
+                  <option value="clay">Clay</option>
+                  <option value="silty">Silty</option>
+                  <option value="peaty">Peaty</option>
+                  <option value="chalky">Chalky</option>
+                </select>
+              </div>
+
+              <div class="mb-4">
+                <label for="soil-ph" class="block text-gray-700 font-medium mb-2">
+                  <i class="fas fa-vial mr-1"></i><span data-i18n="phLabel">Soil Acidity Level (pH)</span>
+                  <span class="tooltip ml-1">
+                    <i class="fas fa-question-circle text-blue-500"></i>
+                    <span class="tooltip-text" data-i18n="phTip">pH tells us if your soil is acidic (sour) or alkaline
+                      (sweet). Most crops like soil that's slightly acidic (around 6.5).</span>
+                  </span>
+                </label>
+                <input type="number" step="0.1" id="soil-ph" name="soil-ph"
+                  placeholder="Example: 6.5 (if you don't know, leave blank)" min="0" max="14"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-lg">
+                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>Very Acidic (4.0)</span>
+                  <span>Good for crops (6.5)</span>
+                  <span>Very Alkaline (8.0)</span>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label for="soil-moisture" class="block text-gray-700 font-medium mb-2">
+                  <i class="fas fa-water mr-1"></i>Soil Moisture (%)
+                </label>
+                <input type="number" id="soil-moisture" name="soil-moisture" placeholder="Example: 55" min="0" max="100"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-lg">
+                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>Dry (20%)</span>
+                  <span>Ideal (50-60%)</span>
+                  <span>Wet (80%)</span>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label for="fertilizer" class="block text-gray-700 font-medium mb-2">
+                  <i class="fas fa-seedling mr-1"></i><span data-i18n="fertLabel">How much fertilizer do you use? (kg
+                    per hectare)</span>
+                  <span class="tooltip ml-1">
+                    <i class="fas fa-question-circle text-blue-500"></i>
+                    <span class="tooltip-text" data-i18n="fertTip">This is how much plant food (fertilizer) you put on
+                      your field. 1 hectare = about 2.5 acres.</span>
+                  </span>
+                </label>
+                <input type="number" id="fertilizer" name="fertilizer"
+                  placeholder="Example: 150 (if you don't know, leave blank)" min="0"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-lg">
+                <p class="text-xs text-gray-500 mt-1">
+                  <i class="fas fa-lightbulb mr-1"></i>
+                  <span data-i18n="fertHelp">Don't know? That's okay! We can estimate based on your location and
+                    crop.</span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Optional: Soil Test Report -->
+            <div class="mb-4">
+              <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                <label class="block text-gray-700 font-medium mb-2">
+                  <i class="fas fa-file-upload mr-2"></i><span data-i18n="soilUpload">Have a soil test report?
+                    (Optional)</span>
+                </label>
+                <p class="text-sm text-gray-600 mb-3" data-i18n="soilUploadDesc">If you have a soil test from a
+                  laboratory, you can upload it for more accurate results.</p>
+                <div class="flex items-center justify-center w-full">
+                  <label
+                    class="flex flex-col items-center justify-center w-full h-24 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-white hover:bg-gray-50"
+                    aria-label="Upload soil test">
+                    <div class="flex flex-col items-center justify-center pt-3 pb-3">
+                      <i class="fas fa-file-upload text-gray-400 text-xl mb-1"></i>
+                      <p class="mb-1 text-sm text-gray-500"><span class="font-semibold" data-i18n="uploadCta">Click to
+                          upload</span> <span data-i18n="uploadCta2">your soil test</span></p>
+                      <p class="text-xs text-gray-500" data-i18n="uploadNote">PDF or image files (max. 5MB)</p>
+                    </div>
+                    <input id="soil-report" type="file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" />
+                  </label>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">
+                  <i class="fas fa-info-circle mr-1"></i>
+                  <span data-i18n="uploadHelp">Don't have a soil test? No problem! We can still help you with general
+                    advice.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-between action-row">
+            <button type="button" id="back-to-step1"
+              class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 transition w-full sm:w-auto">
+              <i class="fas fa-arrow-left mr-2"></i> Go Back
+            </button>
+            <button type="button" id="next-to-step3"
+              class="bg-green-600 text-white px-8 py-3 rounded-lg hover:bg-green-700 transition text-lg font-medium w-full sm:w-auto">
+              Continue to Weather <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 3: Historical Climate Data -->
+        <div id="step3" class="step form-section">
+          <div class="text-center mb-6">
+            <i class="fas fa-cloud-sun text-4xl text-blue-600 mb-3"></i>
+            <h3 class="step-title text-2xl font-bold text-gray-800 mb-2" data-i18n="step3Title">🌤️ What's the weather
+              like in your area?</h3>
+            <p class="text-gray-600" data-i18n="step3Desc">We need to know about rain and temperature to predict your
+              crop yield.</p>
+          </div>
+
+          <div class="mb-6">
+            <!-- Easy Weather Button -->
+            <div class="text-center mb-6">
+              <button type="button" id="fetch-external-data"
+                class="px-8 py-4 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition text-lg font-medium shadow-lg"
+                aria-label="Get weather data automatically">
+                <i class="fas fa-cloud-download-alt mr-3"></i><span data-i18n="autoWeather">🌦️ Get Weather Data
+                  Automatically</span>
+              </button>
+              <p class="text-sm text-gray-600 mt-3">
+                <i class="fas fa-magic text-blue-600 mr-1"></i>
+                <span data-i18n="autoWeatherHelp">We'll find the weather information for your farm location
+                  automatically!</span>
+              </p>
+            </div>
+
+            <!-- Manual Weather Entry -->
+            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+              <h4 class="font-bold text-yellow-800 mb-3">
+                <i class="fas fa-thermometer-half mr-2"></i><span data-i18n="manualWeather">Or tell us about your
+                  weather:</span>
+              </h4>
+              <p class="text-yellow-700 text-sm mb-4">If you know the weather in your area, you can enter it here.</p>
+
+              <div class="mb-4">
+                <label for="rainfall" class="block text-gray-700 font-medium mb-2">
+                  <i class="fas fa-cloud-rain mr-1"></i><span data-i18n="rainLabel">How much rain do you get each year?
+                    (mm)</span>
+                  <span class="tooltip ml-1">
+                    <i class="fas fa-question-circle text-blue-500"></i>
+                    <span class="tooltip-text" data-i18n="rainTip">This is how much rain falls in your area in one year.
+                      1 mm = about 1/25th of an inch.</span>
+                  </span>
+                </label>
+                <input type="number" id="rainfall" name="rainfall"
+                  placeholder="Example: 800 (if you don't know, leave blank)" min="0"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-lg">
+                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>Very Dry (200mm)</span>
+                  <span>Good for crops (800mm)</span>
+                  <span>Very Wet (2000mm)</span>
+                </div>
+              </div>
+
+              <div class="mb-4">
+                <label for="temperature" class="block text-gray-700 font-medium mb-2">
+                  <i class="fas fa-thermometer-half mr-1"></i><span data-i18n="tempLabel">What's the average
+                    temperature? (°C)</span>
+                  <span class="tooltip ml-1">
+                    <i class="fas fa-question-circle text-blue-500"></i>
+                    <span class="tooltip-text" data-i18n="tempTip">This is the average temperature during your growing
+                      season. 20°C = about 68°F.</span>
+                  </span>
+                </label>
+                <input type="number" id="temperature" name="temperature"
+                  placeholder="Example: 25 (if you don't know, leave blank)"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-lg">
+                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>Cold (10°C)</span>
+                  <span>Good for crops (25°C)</span>
+                  <span>Hot (35°C)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
+              <div class="flex">
+                <div class="flex-shrink-0">
+                  <i class="fas fa-lightbulb text-green-600 mt-1"></i>
+                </div>
+                <div class="ml-3">
+                  <h4 class="text-sm font-medium text-green-800">💡 Don't worry if you don't know these numbers!</h4>
+                  <p class="text-sm text-green-700 mt-1">
+                    We can get the weather information for your area automatically. Just click the blue button above!
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-between action-row">
+            <button type="button" id="back-to-step2"
+              class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 transition w-full sm:w-auto">
+              <i class="fas fa-arrow-left mr-2"></i> Go Back
+            </button>
+            <button type="button" id="next-to-step4"
+              class="bg-green-600 text-white px-8 py-3 rounded-lg hover:bg-green-700 transition text-lg font-medium w-full sm:w-auto">
+              See My Results <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 4: Review and Predict -->
+        <div id="step4" class="step form-section">
+          <div class="text-center mb-6">
+            <i class="fas fa-clipboard-check text-4xl text-green-600 mb-3"></i>
+            <h3 class="step-title text-2xl font-bold text-gray-800 mb-2" data-i18n="step4Title">📋 Let's check your
+              information!</h3>
+            <p class="text-gray-600" data-i18n="step4Desc">Here's what you told us about your farm. Ready to see your
+              crop prediction?</p>
+          </div>
+
+          <div class="mb-6">
+            <div class="bg-green-50 border border-green-200 p-6 rounded-lg mb-6">
+              <h4 class="font-bold text-green-800 mb-4 text-lg">
+                <i class="fas fa-farm mr-2"></i>Your Farm Information:
+              </h4>
+              <div class="grid md:grid-cols-2 gap-4 text-sm">
+                <div class="space-y-3">
+                  <div class="flex items-center">
+                    <i class="fas fa-map-marker-alt text-green-600 mr-3"></i>
+                    <span class="font-medium">Location:</span>
+                    <span id="summary-location" class="ml-2 text-gray-700">Not provided</span>
+                  </div>
+                  <div class="flex items-center">
+                    <i class="fas fa-seedling text-green-600 mr-3"></i>
+                    <span class="font-medium">Crop:</span>
+                    <span id="summary-crop" class="ml-2 text-gray-700">Not selected</span>
+                  </div>
+                  <div class="flex items-center">
+                    <i class="fas fa-flask text-green-600 mr-3"></i>
+                    <span class="font-medium">Soil pH:</span>
+                    <span id="summary-ph" class="ml-2 text-gray-700">Not provided</span>
+                  </div>
+                  <div class="flex items-center">
+                    <i class="fas fa-mountain text-green-600 mr-3"></i>
+                    <span class="font-medium">Soil Type:</span>
+                    <span id="summary-soil-type" class="ml-2 text-gray-700">Not provided</span>
+                  </div>
+                </div>
+                <div class="space-y-3">
+                  <div class="flex items-center">
+                    <i class="fas fa-seedling text-green-600 mr-3"></i>
+                    <span class="font-medium">Fertilizer:</span>
+                    <span id="summary-fertilizer" class="ml-2 text-gray-700">Not provided</span>
+                    <span class="text-gray-500 ml-1">kg/ha</span>
+                  </div>
+                  <div class="flex items-center">
+                    <i class="fas fa-water text-green-600 mr-3"></i>
+                    <span class="font-medium">Soil Moisture:</span>
+                    <span id="summary-moisture" class="ml-2 text-gray-700">Not provided</span>
+                    <span class="text-gray-500 ml-1">%</span>
+                  </div>
+                  <div class="flex items-center">
+                    <i class="fas fa-cloud-rain text-green-600 mr-3"></i>
+                    <span class="font-medium">Rainfall:</span>
+                    <span id="summary-rainfall" class="ml-2 text-gray-700">Not provided</span>
+                    <span class="text-gray-500 ml-1">mm</span>
+                  </div>
+                  <div class="flex items-center">
+                    <i class="fas fa-thermometer-half text-green-600 mr-3"></i>
+                    <span class="font-medium">Temperature:</span>
+                    <span id="summary-temperature" class="ml-2 text-gray-700">Not provided</span>
+                    <span class="text-gray-500 ml-1">°C</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-center mb-6">
+              <p class="text-lg text-gray-700 mb-4">
+                <i class="fas fa-magic text-green-600 mr-2"></i>
+                <span data-i18n="ctaReady">Ready to see how much crop you can grow? Click the button below!</span>
+              </p>
+
+              <button type="button" id="predict-yield"
+                class="px-12 py-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-xl font-bold shadow-lg w-full sm:w-auto">
+                <i class="fas fa-chart-line mr-3"></i>
+                <span data-i18n="ctaPredict">🌾 Get My Crop Prediction!</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex justify-center action-row">
+            <button type="button" id="back-to-step3"
+              class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 transition w-full sm:w-auto">
+              <i class="fas fa-arrow-left mr-2"></i> Go Back to Weather
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Results Section (Initially Hidden) -->
+    <div id="results-section" class="bg-white rounded-lg shadow-md p-6 hidden form-section">
+      <div class="text-center mb-8">
+        <div class="mb-4">
+          <i class="fas fa-trophy text-6xl text-yellow-500 mb-4"></i>
+        </div>
+        <h2 class="text-3xl font-bold text-gray-800 mb-2" data-i18n="resultsTitle">🎉 Your Crop Prediction is Ready!
+        </h2>
+        <p class="text-lg text-gray-600" data-i18n="resultsSubtitle">Here's what we found about your farm and how much
+          crop you can expect to grow.</p>
+      </div>
+
+      <!-- Main Prediction Card -->
+      <div class="bg-gradient-to-r from-green-50 to-blue-50 border-2 border-green-200 rounded-xl p-8 mb-8 text-center">
+        <h3 class="text-2xl font-bold text-green-800 mb-4" data-i18n="yieldTitle">
+          <i class="fas fa-seedling mr-2"></i>Your Expected Crop Yield
+        </h3>
+        <div class="text-6xl font-bold text-green-600 mb-2">
+          <span id="prediction-value">0</span>
+        </div>
+        <div class="text-xl text-gray-700 mb-4" data-i18n="yieldUnit">tonnes per hectare</div>
+        <div class="text-lg text-gray-600">
+          <span data-i18n="yieldCompare"></span>This is</span> <span id="prediction-comparison"
+            class="font-bold text-green-700">average</span> <span data-i18n="yieldCompareAfter">for your crop and
+            area</span>
+        </div>
+      </div>
+
+      <!-- Simple Comparison Chart -->
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center" data-i18n="compareTitle">
+          <i class="fas fa-chart-bar mr-2"></i>How does your farm compare?
+        </h3>
+        <canvas id="yield-chart" width="400" height="250"></canvas>
+      </div>
+
+      <!-- Easy-to-Understand Cards -->
+      <div class="grid md:grid-cols-2 gap-6 mb-8">
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6 text-center">
+          <i class="fas fa-chart-line text-3xl text-blue-600 mb-3"></i>
+          <div class="text-sm text-blue-700 font-medium mb-1" data-i18n="kpiYield">Expected Yield</div>
+          <div class="text-2xl font-bold text-blue-800"><span id="kpi-baseline">-</span> t/ha</div>
+          <div class="text-xs text-blue-600 mt-1" data-i18n="kpiYieldDesc">This is what you can expect to harvest</div>
+        </div>
+        <div class="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
+          <i class="fas fa-star text-3xl text-green-600 mb-3"></i>
+          <div class="text-sm text-green-700 font-medium mb-1" data-i18n="kpiSuitability">Farm Suitability</div>
+          <div class="text-2xl font-bold text-green-800"><span id="kpi-score">-</span>/100</div>
+          <div class="text-xs text-green-600 mt-1" data-i18n="kpiSuitabilityDesc">How good your farm is for this crop
+          </div>
+        </div>
+      </div>
+
+      <!-- Farm Health Gauge -->
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center" data-i18n="healthTitle">
+          <i class="fas fa-heartbeat mr-2"></i>Your Farm's Health Score
+        </h3>
+        <div class="flex items-center justify-center">
+          <div class="relative" style="width:220px;height:220px;">
+            <canvas id="score-gauge" width="220" height="220"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <div class="text-sm text-gray-500" data-i18n="healthLabel">Farm Health</div>
+              <div class="text-3xl font-bold" id="gauge-percent">-</div>
+              <div class="text-xs text-gray-500">out of 100</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- What Affects Your Crop -->
+
+
+      <!-- What We Found About Your Farm -->
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center" data-i18n="findingsTitle">
+          <i class="fas fa-search mr-2"></i>What we found about your farm
+        </h3>
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-6">
+          <ul id="detailed-analysis" class="space-y-3 text-gray-700"></ul>
+        </div>
+      </div>
+
+      <!-- Weather data calculation -->
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center" data-i18n="weatherUsedTitle">
+          <i class="fas fa-cloud-sun-rain mr-2"></i>Weather data we used
+        </h3>
+        <div id="weather-summary" class="bg-white border border-gray-200 rounded-lg p-6 text-center shadow-sm">
+          <p class="text-gray-700" data-i18n="weatherWait">Rainfall and temperature will appear here after calculation.
+          </p>
+        </div>
+      </div>
+
+      <!-- Best crop recommendation -->
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center" data-i18n="bestCropTitle">
+          <i class="fas fa-check-circle mr-2"></i>Best crop recommendation
+        </h3>
+        <div class="bg-green-50 border border-green-200 rounded-lg p-6">
+          <div class="text-2xl font-bold text-green-800 mb-2" id="best-crop-name" data-i18n="bestCropDefault">We will
+            suggest the best crop</div>
+          <ul id="best-crop-reasons" class="list-disc list-inside text-gray-700 space-y-2"></ul>
+        </div>
+      </div>
+
+      <!-- Fertilizer plans -->
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center" data-i18n="plansTitle">
+          <i class="fas fa-flask mr-2"></i>Fertilizer plans
+        </h3>
+        <div id="fertilizer-plans" class="grid md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Growth timeline -->
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center" data-i18n="timelineTitle">
+          <i class="fas fa-road mr-2"></i>Growth timeline
+        </h3>
+        <ul id="growth-timeline" class="bg-white border border-gray-200 rounded-lg p-6 space-y-3 shadow-sm"></ul>
+      </div>
+
+      <!-- Weekly farming checklist -->
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center" data-i18n="checklistTitle">
+          <i class="fas fa-clipboard-list mr-2"></i>Weekly farming checklist
+        </h3>
+        <ul id="weekly-checklist" class="bg-white border border-gray-200 rounded-lg p-6 space-y-3 shadow-sm"></ul>
+      </div>
+
+      <!-- What Helps Your Crop Grow -->
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center" data-i18n="driversTitle">
+          <i class="fas fa-thumbs-up mr-2"></i>What helps your crop grow best
+        </h3>
+        <div class="bg-green-50 border border-green-200 rounded-lg p-6">
+          <div id="yield-drivers" class="flex flex-wrap gap-3 justify-center"></div>
+        </div>
+      </div>
+
+      <!-- Our Advice for You -->
+      <div class="mb-8">
+        <h3 class="text-xl font-bold text-gray-800 mb-4 text-center" data-i18n="adviceTitle">
+          <i class="fas fa-lightbulb mr-2"></i>Our advice to help you grow more crops
+        </h3>
+        <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
+          <ul id="recommendations" class="space-y-3 text-gray-700"></ul>
+        </div>
+      </div>
+
+      <!-- ✅ Flowchart -->
+
+
+      <!-- Action Buttons -->
+      <div class="text-center mb-8">
+        <h3 class="text-lg font-bold text-gray-800 mb-4" data-i18n="saveTitle">
+          <i class="fas fa-download mr-2"></i>Save your results
+        </h3>
+        <div id="save-feedback" class="text-center mb-4"></div>
+        <div class="flex flex-wrap gap-4 justify-center action-row">
+          <button id="save-to-profile"
+            class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition flex items-center text-lg w-full sm:w-auto hidden">
+            <i class="fas fa-save mr-2"></i> <span data-i18n="btnSaveProfile">Save to Profile</span>
+          </button>
+          <button id="download-csv"
+            class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center text-lg w-full sm:w-auto">
+            <i class="fas fa-file-csv mr-2"></i> <span data-i18n="btnSaveExcel">Save as Excel File</span>
+          </button>
+          <button id="download-pdf"
+            class="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition flex items-center text-lg w-full sm:w-auto">
+            <i class="fas fa-file-pdf mr-2"></i> <span data-i18n="btnSavePdf">Save as PDF</span>
+          </button>
+          <button id="start-over"
+            class="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition flex items-center text-lg w-full sm:w-auto">
+            <i class="fas fa-redo mr-2"></i> <span data-i18n="btnTryAgain">Try Another Crop</span>
+          </button>
+        </div>
+        <p class="text-sm text-gray-500 mt-3">
+          <i class="fas fa-info-circle mr-1"></i>
+          <span data-i18n="saveInfo">Save your results to show to your family or agricultural advisor</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+      <div class="bg-white p-8 rounded-xl shadow-xl max-w-md w-full text-center">
+        <div class="flex justify-center mb-6">
+          <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-green-500"></div>
+        </div>
+        <h3 id="loading-text" class="text-xl font-bold text-gray-800 mb-2">🌱 Working on your prediction...</h3>
+        <p id="loading-subtext" class="text-gray-600">Please wait while we analyze your farm data</p>
+        <div class="mt-4">
+          <div class="flex justify-center space-x-1">
+            <div class="w-2 h-2 bg-green-500 rounded-full animate-bounce"></div>
+            <div class="w-2 h-2 bg-green-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+            <div class="w-2 h-2 bg-green-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✅ Mermaid.js (for flowchart) -->
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+      // Configure Mermaid
+      mermaid.initialize({ startOnLoad: false, theme: "default" });
+      // Expose helpers to window
+      window.mermaid = mermaid;
+      window.renderMermaid = async function renderMermaid() {
+        try {
+          const el = document.querySelector('.mermaid');
+          if (!el) return;
+          // Use a hardcoded definition to avoid text node/whitespace or entity issues
+          const code = `flowchart TD\nA[Farm Location Input] --> B[Crop & Soil Information]\nB --> C[Climate Data Fetch]\nC --> D[Prediction Model]\nD --> E[Yield Result]`;
+          if (!code) return;
+          const { svg } = await mermaid.render('flowchart-graph', code);
+          el.innerHTML = svg;
+        } catch (e) {
+          console.warn('Mermaid render failed:', e);
+        }
+      };
+      // Attempt initial render in case the element is visible
+      window.requestAnimationFrame(() => window.renderMermaid());
+    </script>
+
+    <!-- Chart.js for charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script id="app-script">
+      // DOM Elements
+      const stepElements = {
+        step1: document.getElementById('step1'),
+        step2: document.getElementById('step2'),
+        step3: document.getElementById('step3'),
+        step4: document.getElementById('step4')
+      };
+
+      const navigationButtons = {
+        nextToStep2: document.getElementById('next-to-step2'),
+        nextToStep3: document.getElementById('next-to-step3'),
+        nextToStep4: document.getElementById('next-to-step4'),
+        backToStep1: document.getElementById('back-to-step1'),
+        backToStep2: document.getElementById('back-to-step2'),
+        backToStep3: document.getElementById('back-to-step3'),
+        predictYield: document.getElementById('predict-yield'),
+        startOver: document.getElementById('start-over'),
+        useLocation: document.getElementById('use-location'),
+        fetchExternalData: document.getElementById('fetch-external-data')
+      };
+
+      const formElements = {
+        latitude: document.getElementById('latitude'),
+        longitude: document.getElementById('longitude'),
+        district: document.getElementById('district'),
+        taluk: document.getElementById('taluk'),
+        village: document.getElementById('village'),
+        cropType: document.getElementById('crop-type'),
+        soilType: document.getElementById('soil-type'),
+        soilPh: document.getElementById('soil-ph'),
+        soilMoisture: document.getElementById('soil-moisture'),
+        fertilizer: document.getElementById('fertilizer'),
+        rainfall: document.getElementById('rainfall'),
+        temperature: document.getElementById('temperature'),
+        soilReport: document.getElementById('soil-report')
+      };
+
+      const errorEls = {
+        latitude: document.getElementById('latitude-error'),
+        longitude: document.getElementById('longitude-error')
+      };
+
+      let locationData = {};
+
+      const summaryElements = {
+        location: document.getElementById('summary-location'),
+        crop: document.getElementById('summary-crop'),
+        ph: document.getElementById('summary-ph'),
+        soilType: document.getElementById('summary-soil-type'),
+        soilMoisture: document.getElementById('summary-moisture'),
+        fertilizer: document.getElementById('summary-fertilizer'),
+        rainfall: document.getElementById('summary-rainfall'),
+        temperature: document.getElementById('summary-temperature')
+      };
+
+      const progressElements = {
+        progressBar: document.getElementById('progress-bar'),
+        progressText: document.getElementById('progress-text'),
+        progressPercentage: document.getElementById('progress-percentage')
+      };
+
+      const resultElements = {
+        resultsSection: document.getElementById('results-section'),
+        yieldChart: document.getElementById('yield-chart'),
+        factorsChart: document.getElementById('factors-chart'),
+        scoreGauge: document.getElementById('score-gauge'),
+        predictionValue: document.getElementById('prediction-value'),
+        predictionComparison: document.getElementById('prediction-comparison'),
+        recommendations: document.getElementById('recommendations'),
+        detailedAnalysis: document.getElementById('detailed-analysis'),
+        kpiBaseline: document.getElementById('kpi-baseline'),
+        kpiScore: document.getElementById('kpi-score'),
+        gaugePercent: document.getElementById('gauge-percent'),
+        yieldDrivers: document.getElementById('yield-drivers'),
+        weatherSummary: document.getElementById('weather-summary'),
+        bestCropName: document.getElementById('best-crop-name'),
+        bestCropReasons: document.getElementById('best-crop-reasons'),
+        fertilizerPlans: document.getElementById('fertilizer-plans'),
+        growthTimeline: document.getElementById('growth-timeline'),
+        weeklyChecklist: document.getElementById('weekly-checklist'),
+        downloadCsv: document.getElementById('download-csv'),
+        downloadPdf: document.getElementById('download-pdf'),
+        saveToProfile: document.getElementById('save-to-profile')
+      };
+
+      const loadingElements = {
+        overlay: document.getElementById('loading-overlay'),
+        text: document.getElementById('loading-text'),
+        subtext: document.getElementById('loading-subtext')
+      };
+
+      // Form State
+      let currentStep = 1;
+      let predictionResultData = null; // To store the latest prediction result
+      let formData = loadFormData() || {
+        latitude: '',
+        longitude: '',
+        district: '',
+        taluk: '',
+        village: '',
+        cropType: '',
+        soilType: '',
+        soilPh: '',
+        soilMoisture: '',
+        fertilizer: '',
+        rainfall: '',
+        temperature: '',
+        soilReport: null
+      };
+
+      // Location Logic
+      async function setupLocationDropdowns() {
+        if (!formElements.district) return; // Dropdowns not present in this version
+
+        // Fetch data from network
+        try {
+          const response = await fetch('/api/locations');
+          if (response.ok) {
+            locationData = await response.json();
+          } else {
+            console.error("Failed to fetch locations data");
+          }
+        } catch (error) {
+          console.error("Error fetching locations:", error);
+        }
+
+        populateDistricts();
+        formElements.district.addEventListener('change', onDistrictChange);
+        formElements.taluk.addEventListener('change', onTalukChange);
+        formElements.village.addEventListener('change', onVillageChange);
+
+        // Pre-fill if exists
+        if (formData.district && locationData[formData.district]) {
+          formElements.district.value = formData.district;
+          onDistrictChange();
+          if (formData.taluk && locationData[formData.district][formData.taluk]) {
+            formElements.taluk.value = formData.taluk;
+            onTalukChange();
+            if (formData.village) {
+              formElements.village.value = formData.village;
+            }
+          }
+        }
+      }
+
+      function populateDistricts() {
+        const districts = Object.keys(locationData);
+        formElements.district.innerHTML = '<option value="">Select District</option>' +
+          districts.map(d => `<option value="${d}">${d}</option>`).join('');
+      }
+
+      function onDistrictChange() {
+        const district = formElements.district.value;
+        formElements.taluk.innerHTML = '<option value="">Select Taluk</option>';
+        formElements.village.innerHTML = '<option value="">Select Village</option>';
+        formElements.taluk.disabled = !district;
+        formElements.village.disabled = true;
+
+        if (district && locationData[district]) {
+          const taluks = Object.keys(locationData[district]);
+          formElements.taluk.innerHTML += taluks.map(t => `<option value="${t}">${t}</option>`).join('');
+        }
+        formElements.latitude.value = '';
+        formElements.longitude.value = '';
+      }
+
+      function onTalukChange() {
+        const district = formElements.district.value;
+        const taluk = formElements.taluk.value;
+        formElements.village.innerHTML = '<option value="">Select Village</option>';
+        formElements.village.disabled = !taluk;
+
+        if (district && taluk && locationData[district][taluk]) {
+          const villages = Object.keys(locationData[district][taluk]);
+          formElements.village.innerHTML += villages.map(v => `<option value="${v}">${v}</option>`).join('');
+        }
+      }
+
+      function onVillageChange() {
+        const district = formElements.district.value;
+        const taluk = formElements.taluk.value;
+        const village = formElements.village.value;
+
+        if (district && taluk && village && locationData[district][taluk][village]) {
+          const coords = locationData[district][taluk][village];
+          formElements.latitude.value = coords.lat;
+          formElements.longitude.value = coords.lon;
+
+          // Auto update form data
+          formData.district = district;
+          formData.taluk = taluk;
+          formData.village = village;
+          formData.latitude = coords.lat;
+          formData.longitude = coords.lon;
+        }
+      }
+
+      // Helper Functions
+      function clearErrors() {
+        Object.values(errorEls).forEach(el => { if (el) { el.classList.add('hidden'); el.textContent = ''; } });
+      }
+      function clearErrorsOnType(e) { /* No op for dropdowns usually */ }
+
+      function clamp(v, min, max, fallback) {
+        if (Number.isNaN(v)) return fallback;
+        return Math.min(max, Math.max(min, v));
+      }
+      function capitalize(s) {
+        if (!s) return '';
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+
+      function showLoading(message, submessage = 'This may take a few moments') {
+        if (loadingElements.text) loadingElements.text.textContent = message;
+        if (loadingElements.subtext) loadingElements.subtext.textContent = submessage;
+        if (loadingElements.overlay) loadingElements.overlay.classList.remove('hidden');
+      }
+      function hideLoading() {
+        if (loadingElements.overlay) loadingElements.overlay.classList.add('hidden');
+      }
+
+      function validateLocation() {
+        clearErrors();
+        const lat = parseFloat(formElements.latitude.value);
+        const lon = parseFloat(formElements.longitude.value);
+        // Valid if lat/lon are present (set by village selection)
+        if (!isNaN(lat) && !isNaN(lon)) return true;
+        return false;
+      }
+
+      // Init
+      function init() {
+        attachEventListeners();
+        setupLocationDropdowns();
+        setupManualLocationToggle();
+        populateFormWithSavedData();
+        // Ensure progress reflects the current visible step
+        goToStep(currentStep);
+      }
+
+      // Events
+      function attachEventListeners() {
+        // Navigation
+        navigationButtons.nextToStep2?.addEventListener('click', () => {
+          // Capture manual input before validation
+          updateFormData();
+
+          // Validate location before proceeding to step 2
+          if (formData.latitude && formData.longitude) {
+            if (validateLocation()) {
+              goToStep(2);
+            }
+          } else {
+            alert('Please provide your farm location coordinates.');
+          }
+        });
+        navigationButtons.nextToStep3?.addEventListener('click', () => { updateFormData(); goToStep(3); });
+        navigationButtons.nextToStep4?.addEventListener('click', () => {
+          updateFormData();
+          updateSummary();
+          goToStep(4);
+        });
+        navigationButtons.backToStep1?.addEventListener('click', () => goToStep(1));
+        navigationButtons.backToStep2?.addEventListener('click', () => goToStep(2));
+        navigationButtons.backToStep3?.addEventListener('click', () => goToStep(3));
+
+        // Form functionality
+        navigationButtons.fetchExternalData?.addEventListener('click', fetchExternalClimateData);
+        navigationButtons.predictYield?.addEventListener('click', predictYield);
+        navigationButtons.startOver?.addEventListener('click', resetForm);
+        navigationButtons.useLocation?.addEventListener('click', getUserLocation);
+
+        // Downloads
+        resultElements.downloadCsv?.addEventListener('click', downloadAsCsv);
+        resultElements.downloadPdf?.addEventListener('click', downloadAsPdf);
+        resultElements.saveToProfile?.addEventListener('click', savePredictionToProfile);
+
+        // Save changes on input change
+        Object.values(formElements).forEach(el => {
+          el?.addEventListener('change', updateFormData);
+          el?.addEventListener('input', clearErrorsOnType);
+        });
+
+        // Change location button
+        document.getElementById('change-location')?.addEventListener('click', () => {
+          document.getElementById('location-display')?.classList.add('hidden');
+          document.getElementById('manual-location')?.classList.remove('hidden');
+        });
+
+        // Place search functionality
+        document.getElementById('search-place-btn')?.addEventListener('click', searchPlace);
+        document.getElementById('place-search')?.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter') searchPlace();
+        });
+
+      }
+
+      // Step Navigation
+      function goToStep(step) {
+        if (step === 4) updateSummary();
+        currentStep = step;
+
+        Object.values(stepElements).forEach((stepEl, idx) => {
+          stepEl.classList.toggle('active', idx + 1 === step);
+        });
+
+        const progress = Math.round((step / 4) * 100);
+        progressElements.progressBar.style.width = `${progress}%`;
+        progressElements.progressPercentage.textContent = `${progress}%`;
+        progressElements.progressText.textContent = `Step ${step} of 4: ${getStepName(step)}`;
+        saveFormData();
+      }
+
+      function getStepName(step) {
+        switch (step) {
+          case 1: return getText('step1');
+          case 2: return getText('step2');
+          case 3: return getText('step3');
+          case 4: return getText('step4');
+          default: return '';
+        }
+      }
+
+      // Data helpers
+      function updateFormData() {
+        formData.latitude = formElements.latitude.value.trim();
+        formData.longitude = formElements.longitude.value.trim();
+        formData.cropType = formElements.cropType.value;
+        formData.soilType = formElements.soilType.value;
+        formData.soilPh = formElements.soilPh.value;
+        formData.soilMoisture = formElements.soilMoisture.value;
+        formData.fertilizer = formElements.fertilizer.value;
+        formData.rainfall = formElements.rainfall.value;
+        formData.temperature = formElements.temperature.value;
+        saveFormData();
+        updateWeatherSummary();
+      }
+
+      function saveFormData() {
+        localStorage.setItem('harvestForecastData', JSON.stringify(formData));
+      }
+
+      function loadFormData() {
+        const saved = localStorage.getItem('harvestForecastData');
+        return saved ? JSON.parse(saved) : null;
+      }
+
+      function populateFormWithSavedData() {
+        if (!formData) return;
+        formElements.latitude.value = formData.latitude || '';
+        formElements.longitude.value = formData.longitude || '';
+        formElements.cropType.value = formData.cropType || '';
+        formElements.soilType.value = formData.soilType || '';
+        formElements.soilPh.value = formData.soilPh || '';
+        formElements.soilMoisture.value = formData.soilMoisture || '';
+        formElements.fertilizer.value = formData.fertilizer || '';
+        formElements.rainfall.value = formData.rainfall || '';
+        formElements.temperature.value = formData.temperature || '';
+        updateWeatherSummary();
+      }
+
+      function updateSummary() {
+        summaryElements.location.textContent =
+          formData.latitude && formData.longitude
+            ? `${formData.latitude}, ${formData.longitude}`
+            : 'Not provided';
+
+        summaryElements.crop.textContent = formData.cropType || 'Not selected';
+        summaryElements.ph.textContent = formData.soilPh || 'Not provided';
+        summaryElements.soilType.textContent = formData.soilType || 'Not provided';
+        summaryElements.soilMoisture.textContent = formData.soilMoisture || 'Not provided';
+        summaryElements.fertilizer.textContent = formData.fertilizer || 'Not provided';
+        summaryElements.rainfall.textContent = formData.rainfall || 'Not provided';
+        summaryElements.temperature.textContent = formData.temperature || 'Not provided';
+      }
+
+      function resetForm() {
+        localStorage.removeItem('harvestForecastData');
+        formData = {
+          latitude: '',
+          longitude: '',
+          cropType: '',
+          soilType: '',
+          soilPh: '',
+          soilMoisture: '',
+          fertilizer: '',
+          rainfall: '',
+          temperature: '',
+          soilReport: null
+        };
+
+        Object.values(formElements).forEach(el => {
+          if (el && el.type !== 'file') el.value = '';
+        });
+
+        // Hide results and show form again
+        resultElements.resultsSection.classList.add('hidden');
+        stepElements.step1.parentNode.classList.remove('hidden');
+
+        // Reset save button
+        resultElements.saveToProfile.classList.add('hidden');
+        document.getElementById('save-feedback').innerHTML = '';
+
+        clearErrors();
+        goToStep(1);
+      }
+
+      // Search for a place by name using Nominatim (OpenStreetMap) - free, no API key!
+      async function searchPlace() {
+        const searchInput = document.getElementById('place-search');
+        const searchResults = document.getElementById('search-results');
+        const searchResultsList = document.getElementById('search-results-list');
+
+        const query = searchInput?.value.trim();
+        if (!query) {
+          alert('Please enter a village, town, or area name to search.');
+          return;
+        }
+
+        showLoading('Searching for your location...', 'Please wait a moment');
+
+        try {
+          // Use Nominatim for geocoding - focus on Tamil Nadu
+          // Add "Tamil Nadu" to query and use viewbox for TN bounding box
+          const searchQuery = query.toLowerCase().includes('tamil') ? query : `${query}, Tamil Nadu`;
+          const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(searchQuery)}&format=json&addressdetails=1&limit=5&countrycodes=in&viewbox=76.0,8.0,80.5,13.5&bounded=1`;
+          const response = await fetch(url, {
+            headers: { 'User-Agent': 'SmartCrop/1.0 (Educational Project)' }
+          });
+
+          if (!response.ok) throw new Error('Search failed');
+
+          const results = await response.json();
+          hideLoading();
+
+          if (results.length === 0) {
+            alert('No locations found. Try adding your district or state name (e.g., "Anantapur, Andhra Pradesh")');
+            return;
+          }
+
+          // Show results
+          searchResults.classList.remove('hidden');
+          searchResultsList.innerHTML = results.map((r, idx) => {
+            const addr = r.address || {};
+            const parts = [];
+            if (addr.village || addr.hamlet || addr.suburb || addr.town || addr.city) {
+              parts.push(addr.village || addr.hamlet || addr.suburb || addr.town || addr.city);
+            }
+            if (addr.county || addr.state_district || addr.district) {
+              parts.push(addr.county || addr.state_district || addr.district);
+            }
+            if (addr.state) {
+              parts.push(addr.state);
+            }
+            const displayName = parts.length > 0 ? parts.join(', ') : r.display_name;
+
+            return `
+              <button type="button" class="search-result-item w-full text-left p-3 border border-gray-200 rounded-lg hover:bg-green-50 hover:border-green-300 transition"
+                data-lat="${r.lat}" data-lon="${r.lon}" data-name="${displayName}">
+                <i class="fas fa-map-marker-alt text-green-600 mr-2"></i>
+                <span class="font-medium">${displayName}</span>
+              </button>
+            `;
+          }).join('');
+
+          // Add click handlers to results
+          searchResultsList.querySelectorAll('.search-result-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const lat = btn.dataset.lat;
+              const lon = btn.dataset.lon;
+              const name = btn.dataset.name;
+
+              // Set coordinates
+              formElements.latitude.value = lat;
+              formElements.longitude.value = lon;
+              formData.latitude = lat;
+              formData.longitude = lon;
+              formData.locationName = name;
+              updateFormData();
+
+              // Show location display
+              const locationDisplay = document.getElementById('location-display');
+              const locationName = document.getElementById('location-name');
+              const locationCoords = document.getElementById('location-coords');
+
+              if (locationDisplay) {
+                locationDisplay.classList.remove('hidden');
+                locationName.textContent = name;
+                locationCoords.textContent = `Coordinates: ${parseFloat(lat).toFixed(4)}, ${parseFloat(lon).toFixed(4)}`;
+              }
+
+              // Hide search results and manual location
+              searchResults.classList.add('hidden');
+              document.getElementById('manual-location')?.classList.add('hidden');
+
+              console.log('Location selected:', name, lat, lon);
+            });
+          });
+
+        } catch (err) {
+          hideLoading();
+          console.error('Search error:', err);
+          alert('Could not search for location. Please try again.');
+        }
+      }
+
+      // Geolocation (Use My Location) with reverse geocoding
+      async function getUserLocation() {
+        if (!navigator.geolocation) {
+          alert('Geolocation is not supported by your browser. Please enter your coordinates manually.');
+          const manualDiv = document.getElementById('manual-location');
+          if (manualDiv) manualDiv.classList.remove('hidden');
+          return;
+        }
+
+        showLoading('Detecting your location...', 'Please allow location access when prompted.');
+
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const { latitude, longitude } = pos.coords;
+            formElements.latitude.value = latitude.toFixed(6);
+            formElements.longitude.value = longitude.toFixed(6);
+            updateFormData();
+
+            // Show location display area
+            const locationDisplay = document.getElementById('location-display');
+            const locationName = document.getElementById('location-name');
+            const locationCoords = document.getElementById('location-coords');
+
+            if (locationDisplay) {
+              locationDisplay.classList.remove('hidden');
+              locationName.textContent = 'Finding your area name...';
+              locationCoords.textContent = `Coordinates: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+            }
+
+            // Reverse geocoding using Nominatim (OpenStreetMap) - free, no API key!
+            try {
+              const geoUrl = `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`;
+              const response = await fetch(geoUrl, {
+                headers: { 'User-Agent': 'SmartCrop/1.0 (Educational Project)' }
+              });
+
+              if (response.ok) {
+                const data = await response.json();
+                const addr = data.address || {};
+
+                // Build a nice readable location name
+                const parts = [];
+                if (addr.village || addr.hamlet || addr.suburb) {
+                  parts.push(addr.village || addr.hamlet || addr.suburb);
+                }
+                if (addr.city || addr.town || addr.municipality) {
+                  parts.push(addr.city || addr.town || addr.municipality);
+                }
+                if (addr.county || addr.state_district || addr.district) {
+                  parts.push(addr.county || addr.state_district || addr.district);
+                }
+                if (addr.state) {
+                  parts.push(addr.state);
+                }
+
+                const placeName = parts.length > 0 ? parts.join(', ') : (data.display_name || 'Location detected');
+
+                // Store location name in formData
+                formData.locationName = placeName;
+
+                if (locationName) {
+                  locationName.textContent = placeName;
+                }
+
+                console.log('Location detected:', placeName, latitude, longitude);
+              }
+            } catch (geoErr) {
+              console.warn('Reverse geocoding failed:', geoErr);
+              if (locationName) {
+                locationName.textContent = 'Location detected (area name unavailable)';
+              }
+            }
+
+            hideLoading();
+          },
+          (err) => {
+            hideLoading();
+            let msg = 'Could not get your location.';
+            if (err.code === err.PERMISSION_DENIED) {
+              msg = 'Location permission denied. Please allow access and try again, or enter coordinates manually.';
+            } else if (err.code === err.POSITION_UNAVAILABLE) {
+              msg = 'Location unavailable. Check your device settings or enter coordinates manually.';
+            } else if (err.code === err.TIMEOUT) {
+              msg = 'Location request timed out. Try again or enter coordinates manually.';
+            }
+            alert(msg);
+
+            const manualDiv = document.getElementById('manual-location');
+            if (manualDiv) manualDiv.classList.remove('hidden');
+          },
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+        );
+      }
+
+      // External climate data - calls Open-Meteo API directly (no server needed!)
+      async function fetchExternalClimateData() {
+        // Sync data first to ensure lat/lon are up to date
+        updateFormData();
+
+        if (!validateLocation()) {
+          alert("Please enter a valid location in Step 1 first.");
+          goToStep(1);
+          return;
+        }
+
+        showLoading('Fetching climate data for your location...');
+
+        try {
+          const lat = formData.latitude;
+          const lon = formData.longitude;
+
+          // Calculate date range (last 365 days of historical data)
+          const today = new Date();
+          const endDate = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000); // 7 days ago
+          const startDate = new Date(today.getTime() - 372 * 24 * 60 * 60 * 1000); // ~1 year ago
+
+          const formatDate = (d) => d.toISOString().split('T')[0];
+
+          // Call Open-Meteo Archive API directly (free, no API key needed!)
+          const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${formatDate(startDate)}&end_date=${formatDate(endDate)}&daily=temperature_2m_mean,precipitation_sum&timezone=auto`;
+
+          const response = await fetch(url);
+          if (!response.ok) {
+            throw new Error('Weather API request failed');
+          }
+
+          const data = await response.json();
+          const daily = data.daily || {};
+          const rainList = daily.precipitation_sum || [];
+          const tempList = daily.temperature_2m_mean || [];
+
+          // Filter out null values
+          const validRain = rainList.filter(r => r !== null);
+          const validTemp = tempList.filter(t => t !== null);
+
+          // Calculate annual rainfall sum and average temperature
+          const rainfallAnnual = validRain.length > 0 ? validRain.reduce((a, b) => a + b, 0) : 900;
+          const avgTemp = validTemp.length > 0 ? validTemp.reduce((a, b) => a + b, 0) / validTemp.length : 25;
+
+          // Update form fields
+          formElements.rainfall.value = String(Math.round(rainfallAnnual));
+          formElements.temperature.value = String(avgTemp.toFixed(1));
+
+          updateFormData();
+          updateWeatherSummary();
+
+          console.log('Weather data fetched successfully:', { rainfall: rainfallAnnual, temperature: avgTemp });
+
+        } catch (err) {
+          console.error('Weather fetch error:', err);
+          alert(`Weather Error: ${err.message}. Using default values.`);
+
+          // Use fallback defaults
+          if (!formElements.rainfall.value) formElements.rainfall.value = '900';
+          if (!formElements.temperature.value) formElements.temperature.value = '25';
+          updateFormData();
+          updateWeatherSummary(true);
+        } finally {
+          hideLoading();
+        }
+      }
+
+      // Recommendations & helpers
+      function getBestCropRecommendation() {
+        const ph = clamp(parseFloat(formData.soilPh), 0, 14, 6.5);
+        const moisture = clamp(parseFloat(formData.soilMoisture), 0, 100, 55);
+        const rain = clamp(parseFloat(formData.rainfall), 0, 5000, 900);
+        const temp = clamp(parseFloat(formData.temperature), -50, 60, 25);
+        const soilType = formData.soilType || '';
+
+        const cropProfiles = {
+          wheat: { ph: [6, 7.5], moisture: [40, 65], rain: [500, 1000], temp: [12, 26], soils: ['loam', 'clay', 'silty'] },
+          rice: { ph: [5.5, 7.5], moisture: [60, 85], rain: [1000, 2000], temp: [18, 32], soils: ['clay', 'silty', 'peaty'] },
+          corn: { ph: [5.8, 7.2], moisture: [50, 70], rain: [500, 1200], temp: [18, 30], soils: ['loam', 'silty'] },
+          soybean: { ph: [6, 7.5], moisture: [45, 65], rain: [500, 900], temp: [15, 30], soils: ['loam', 'sandy', 'silty'] },
+          potato: { ph: [5, 6.5], moisture: [55, 75], rain: [700, 1200], temp: [10, 24], soils: ['loam', 'sandy'] },
+          tomato: { ph: [6, 7], moisture: [50, 70], rain: [600, 1200], temp: [18, 30], soils: ['loam', 'sandy', 'silty'] },
+          cotton: { ph: [5.8, 8], moisture: [40, 60], rain: [500, 900], temp: [20, 35], soils: ['loam', 'sandy', 'clay'] }
+        };
+
+        let best = { crop: 'wheat', score: -Infinity, reasons: [] };
+
+        Object.entries(cropProfiles).forEach(([crop, profile]) => {
+          const rangeScore = (val, [min, max]) => {
+            if (Number.isNaN(val)) return 0.6;
+            if (val >= min && val <= max) return 1;
+            const dist = val < min ? min - val : val - max;
+            return Math.max(0.6, 1 - dist / (max - min + 10));
+          };
+
+          const soilMatch = profile.soils.includes(soilType) ? 1.05 : 0.9;
+          const score =
+            rangeScore(ph, profile.ph) * 3 +
+            rangeScore(moisture, profile.moisture) * 2 +
+            rangeScore(rain, profile.rain) * 2 +
+            rangeScore(temp, profile.temp) * 2 +
+            soilMatch;
+
+          if (score > best.score) {
+            best = {
+              crop,
+              score,
+              reasons: [
+                `Soil pH is suitable for ${crop}`,
+                `Moisture level fits ${crop}`,
+                `Rainfall and temperature align with ${crop}`,
+                soilMatch > 1 ? 'Your soil type is a great fit' : 'Soil type can work with management'
+              ]
+            };
+          }
+        });
+
+        return best;
+      }
+
+      function getEffectiveCrop(bestCrop) {
+        return formData.cropType || bestCrop?.crop || 'wheat';
+      }
+
+      function renderBestCrop(bestCrop, effectiveCrop) {
+        if (!resultElements.bestCropName || !resultElements.bestCropReasons) return;
+        const chosen = formData.cropType ? `${capitalize(formData.cropType)}` : capitalize(effectiveCrop);
+        resultElements.bestCropName.textContent = chosen;
+        const reasons = bestCrop?.reasons || [window.getText('bestCropDefault')];
+        resultElements.bestCropReasons.innerHTML = reasons.map(r => `<li>${r}</li>`).join('');
+      }
+
+      function renderFertilizerPlans(crop) {
+        if (!resultElements.fertilizerPlans) return;
+        const baseNpk = {
+          wheat: ['60-30-30', '80-40-40', '100-50-50'],
+          rice: ['50-30-30', '80-40-40', '100-50-50'],
+          corn: ['80-40-40', '120-60-60', '150-70-70'],
+          soybean: ['20-40-40', '30-50-50', '40-60-60'],
+          potato: ['100-50-50', '150-75-75', '180-90-90'],
+          tomato: ['80-40-40', '120-60-60', '150-80-80'],
+          cotton: ['60-30-30', '90-45-45', '110-55-55']
+        };
+        const [low, balanced, high] = baseNpk[crop] || ['60-30-30', '90-45-45', '110-55-55'];
+        const plans = [
+          {
+            title: 'Starter / Low-cost',
+            detail: `${low}`,
+            tip: 'Focus on organic compost + split Nitrogen doses.',
+            icon: 'fa-seedling',
+            color: 'blue'
+          },
+          {
+            title: 'Balanced Standard',
+            detail: `${balanced}`,
+            tip: '50% basally, 25% tillering, 25% flowering.',
+            icon: 'fa-balance-scale',
+            color: 'green',
+            highlight: true
+          },
+          {
+            title: 'High-Yield Intensive',
+            detail: `${high}`,
+            tip: 'Includes micronutrients (Zn, B) & precise irrigation.',
+            icon: 'fa-chart-line',
+            color: 'purple'
+          }
+        ];
+
+        resultElements.fertilizerPlans.className = "grid md:grid-cols-3 gap-6";
+        resultElements.fertilizerPlans.innerHTML = plans.map(p => `
+          <div class="relative bg-white rounded-xl border-2 ${p.highlight ? 'border-green-500 shadow-lg scale-105' : 'border-gray-100 shadow-sm'} p-6 transition-all hover:shadow-md flex flex-col h-full">
+            ${p.highlight ? '<div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Recommended</div>' : ''}
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-full bg-${p.color}-100 text-${p.color}-600 flex items-center justify-center text-lg">
+                <i class="fas ${p.icon}"></i>
+              </div>
+              <h3 class="font-bold text-gray-800 text-lg leading-tight">${p.title}</h3>
+            </div>
+            <div class="mb-4">
+              <div class="text-sm text-gray-500 mb-1">Target N-P-K (kg/ha)</div>
+              <div class="text-2xl font-extrabold text-gray-900">${p.detail}</div>
+            </div>
+            <div class="mt-auto pt-4 border-t border-gray-100 text-sm text-gray-600 leading-relaxed">
+              <i class="fas fa-info-circle text-${p.color}-500 mr-2"></i>${p.tip}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderGrowthTimeline(crop) {
+        if (!resultElements.growthTimeline) return;
+        const stages = [
+          { name: 'Preparation', time: 'Week 0', icon: 'fa-tools', action: 'Soil testing, ploughing, add compost; ensure pH correction if needed.' },
+          { name: 'Establishment', time: 'Weeks 1-3', icon: 'fa-seedling', action: 'Sow seeds or transplant. Keep soil consistently moist but not waterlogged.' },
+          { name: 'Vegetative Growth', time: 'Weeks 4-6', icon: 'fa-leaf', action: 'Rapid green growth. Top-dress Nitrogen. Monitor for early pests.' },
+          { name: 'Reproductive', time: 'Weeks 7-10', icon: 'fa-spa', action: 'Flowering/fruiting. Critical water period. Apply micronutrients if needed.' },
+          { name: 'Maturity & Harvest', time: 'Weeks 11+', icon: 'fa-tractor', action: 'Reduce irrigation. Watch for grain filling/ripening. Plan harvest.' }
+        ];
+
+        resultElements.growthTimeline.innerHTML = `
+          <div class="relative space-y-8 pl-8 before:absolute before:left-3 before:top-2 before:bottom-2 before:w-0.5 before:bg-green-200">
+            ${stages.map((s, i) => `
+              <div class="relative group">
+                <div class="absolute -left-11 w-8 h-8 rounded-full bg-white border-4 border-green-500 flex items-center justify-center z-10">
+                   <div class="w-2.5 h-2.5 rounded-full bg-green-500"></div>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-5 border border-gray-100 hover:border-green-200 transition-colors">
+                  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
+                    <h4 class="font-bold text-gray-800 text-lg">${s.name}</h4>
+                    <span class="inline-block bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded mt-1 sm:mt-0">${s.time}</span>
+                  </div>
+                  <p class="text-gray-600 text-sm leading-relaxed">${s.action}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      function renderWeeklyChecklist(bestCrop) {
+        if (!resultElements.weeklyChecklist) return;
+        const rain = clamp(parseFloat(formData.rainfall), 0, 5000, 900);
+        const moisture = clamp(parseFloat(formData.soilMoisture), 0, 100, 55);
+        const checks = [
+          'Inspect leaves for pests/disease; remove affected parts early.',
+          'Irrigate based on soil feel — keep it evenly moist, not soggy.',
+          'Weed once a week to reduce competition.',
+          'Mulch around plants to hold moisture and reduce evaporation.',
+          'Record weather and field notes to track what works.'
+        ];
+        if (rain < 600 || moisture < 45) checks.unshift('Plan an irrigation round this week (light, frequent).');
+        if (rain > 1400 || moisture > 75) checks.unshift('Improve drainage; avoid standing water to prevent root rot.');
+        if (bestCrop?.crop) checks.push(`Check stage-specific needs for ${capitalize(bestCrop.crop)} (nutrients, pests).`);
+
+        resultElements.weeklyChecklist.className = "flex flex-col gap-3";
+        resultElements.weeklyChecklist.innerHTML = checks.map(c => `
+          <label class="flex items-start p-4 bg-white border border-gray-200 rounded-lg cursor-pointer hover:bg-green-50 transition-colors group">
+            <input type="checkbox" class="mt-1 w-5 h-5 text-green-600 border-gray-300 rounded focus:ring-green-500 cursor-pointer">
+            <span class="ml-3 text-gray-700 group-hover:text-gray-900 transition-colors">${c}</span>
+          </label>
+        `).join('');
+      }
+
+      function updateWeatherSummary(usedDefaults = false) {
+        if (!resultElements.weatherSummary) return;
+        const rain = formData.rainfall || '—';
+        const temp = formData.temperature || '—';
+        const note = usedDefaults ?
+          (window.getText('weatherWait') || 'Using safe defaults; update with your numbers for better accuracy.') :
+          (window.getText('weatherSuccess') || 'Fetched from your inputs/location.');
+        resultElements.weatherSummary.innerHTML = `
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+          <div class="text-sm text-green-700 font-semibold">Rainfall (annual)</div>
+          <div class="text-2xl font-bold text-green-900">${rain} mm</div>
+        </div>
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div class="text-sm text-blue-700 font-semibold">Temperature (avg)</div>
+          <div class="text-2xl font-bold text-blue-900">${temp} °C</div>
+        </div>
+      </div>
+      <p class="text-gray-600 mt-3">${note}</p>
+    `;
+      }
+
+      // Prediction flow
+      function predictYield() {
+        // Show save button only if user is logged in
+        if (getUser()) {
+          resultElements.saveToProfile.classList.remove('hidden');
+          document.getElementById('save-feedback').innerHTML = '';
+        }
+
+        showLoading('Analyzing data and generating prediction...');
+        // Hide form card and show results container
+        stepElements.step1.parentNode.classList.add('hidden');
+        resultElements.resultsSection.classList.remove('hidden');
+
+        const bestCrop = getBestCropRecommendation();
+        const effectiveCrop = getEffectiveCrop(bestCrop);
+        updateWeatherSummary();
+
+        const payload = {
+          crop_type: effectiveCrop,
+          'soil_ph': formData.soilPh,
+          soil_type: formData.soilType,
+          soil_moisture: formData.soilMoisture,
+          fertilizer: formData.fertilizer,
+          rainfall: formData.rainfall,
+          temperature: formData.temperature
+        };
+
+        // Try backend first; if it fails, fall back to local calculation
+        fetch('/yield_predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+          .then(async (res) => {
+            if (!res.ok) throw new Error('Bad response');
+            return res.json();
+          })
+          .then((data) => {
+            predictionResultData = data; // Store the full result
+            const predictedYield = Number(data?.predicted_yield ?? calculatePredictedYield(effectiveCrop));
+            resultElements.predictionValue.textContent = predictedYield;
+            const compRaw = data?.comparison || getYieldComparison(predictedYield, effectiveCrop);
+            // Map backend 'above average' etc to keys if needed, or assume internal logic returns keys
+            const compKey = compRaw === 'above average' ? 'yieldHigh' :
+              compRaw === 'below average' ? 'yieldLow' :
+                compRaw === 'average' ? 'yieldAvg' : compRaw;
+
+            resultElements.predictionComparison.textContent = window.getText(compKey);
+            createYieldChart(predictedYield, effectiveCrop);
+            updateKpisAndDetails(predictedYield, effectiveCrop, bestCrop);
+            renderBestCrop(bestCrop, effectiveCrop);
+            renderFertilizerPlans(effectiveCrop);
+            renderGrowthTimeline(effectiveCrop);
+            renderWeeklyChecklist(bestCrop);
+            createFactorsChart();
+            drawScoreGauge();
+          })
+          .catch(() => {
+            predictionResultData = null; // Clear on error
+            const predictedYield = calculatePredictedYield(effectiveCrop);
+            resultElements.predictionValue.textContent = predictedYield;
+            resultElements.predictionComparison.textContent = window.getText(getYieldComparison(predictedYield, effectiveCrop));
+            createYieldChart(predictedYield, effectiveCrop);
+            updateKpisAndDetails(predictedYield, effectiveCrop, bestCrop);
+            renderBestCrop(bestCrop, effectiveCrop);
+            renderFertilizerPlans(effectiveCrop);
+            renderGrowthTimeline(effectiveCrop);
+            renderWeeklyChecklist(bestCrop);
+            createFactorsChart();
+            drawScoreGauge();
+          })
+          .finally(() => {
+            // Explicitly render Mermaid after reveal
+            if (window.renderMermaid) {
+              window.renderMermaid();
+            }
+            hideLoading();
+          });
+      }
+
+      // Save prediction to profile
+      function savePredictionToProfile() {
+        const user = getUser();
+        if (!user) {
+          alert('You must be logged in to save results to your profile.');
+          return;
+        }
+
+        if (!predictionResultData) {
+          alert('No prediction data available to save.');
+          return;
+        }
+
+        const feedbackDiv = document.getElementById('save-feedback');
+        feedbackDiv.textContent = 'Saving...';
+        feedbackDiv.className = 'text-center mb-4 text-blue-600';
+
+        const payload = {
+          user_email: user.email,
+          prediction_data: {
+            ...formData,
+            ...predictionResultData,
+            saved_at: new Date().toISOString()
+          }
+        };
+
+        fetch('/save_prediction', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+          .then(res => res.json())
+          .then(data => {
+            if (data.status === 'success') {
+              feedbackDiv.textContent = '✅ Saved to your profile successfully!';
+              feedbackDiv.className = 'text-center mb-4 text-green-600 font-bold';
+              resultElements.saveToProfile.disabled = true;
+            } else throw new Error(data.message || 'Failed to save.');
+          }).catch(err => {
+            feedbackDiv.textContent = `❌ Error: ${err.message}`;
+            feedbackDiv.className = 'text-center mb-4 text-red-600 font-bold';
+          });
+      }
+
+      function calculatePredictedYield(cropForCalc) {
+        const baseByCrop = { wheat: 3.5, rice: 4.2, corn: 5.8, soybean: 2.8, potato: 20, tomato: 35, cotton: 2.2 };
+        const base = baseByCrop[cropForCalc] ?? 3;
+
+        const soilPh = clamp(parseFloat(formData.soilPh), 0, 14, 7);
+        const soilMoisture = clamp(parseFloat(formData.soilMoisture), 0, 100, 55);
+        const fertilizer = clamp(parseFloat(formData.fertilizer), 0, 10000, 0);
+        const rainfall = clamp(parseFloat(formData.rainfall), 0, 5000, 0);
+        const temperature = clamp(parseFloat(formData.temperature), -50, 60, 25);
+        const soilTypeFactor = getSoilTypeFactor(formData.soilType);
+
+        const phFactor = Math.max(0.6, 1 - Math.pow((soilPh - 6.5) / 2.2, 2));
+        const fertFactor = 0.7 + 0.55 * (1 - Math.exp(-fertilizer / 180));
+        const fertBound = Math.min(1.25, Math.max(0.6, fertFactor));
+        const rainFactor = Math.max(0.6, 1 - Math.abs(rainfall - 900) / 2200);
+        const moistureFactor = Math.max(0.6, 1 - Math.abs(soilMoisture - 55) / 80);
+
+        let tempFactor = 1;
+        if (temperature < 15) tempFactor = 0.85;
+        else if (temperature > 35) tempFactor = 0.8;
+        else if (temperature < 18 || temperature > 30) tempFactor = 0.93;
+
+        return Number((base * phFactor * fertBound * rainFactor * tempFactor * moistureFactor * soilTypeFactor).toFixed(2));
+      }
+
+      function getYieldComparison(predictedYield, cropType) {
+        const avgByCrop = { wheat: 3.2, rice: 4.0, corn: 5.5, soybean: 2.5, potato: 18, tomato: 32, cotton: 2.0 };
+        const avg = avgByCrop[cropType] ?? 3;
+        if (predictedYield > avg * 1.1) return 'yieldHigh';
+        if (predictedYield < avg * 0.9) return 'yieldLow';
+        return 'yieldAvg';
+      }
+
+      function createYieldChart(predictedYield, cropForCalc) {
+        if (typeof Chart === 'undefined') {
+          console.warn('Chart.js not loaded; skipping chart render.');
+          return;
+        }
+        const ctx = resultElements.yieldChart.getContext('2d');
+        if (window.yieldChart) window.yieldChart.destroy();
+
+        const regionalAvgByCrop = { wheat: 3.0, rice: 3.8, corn: 5.2, soybean: 2.4, potato: 17, tomato: 30, cotton: 1.9 };
+        const nationalAvgByCrop = { wheat: 3.3, rice: 4.1, corn: 5.6, soybean: 2.6, potato: 18, tomato: 31, cotton: 2.1 };
+        const regionalAvg = regionalAvgByCrop[cropForCalc] ?? (predictedYield * 0.9);
+        const nationalAvg = nationalAvgByCrop[cropForCalc] ?? (predictedYield * 0.85);
+
+        window.yieldChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: [window.getText('lblFarm'), window.getText('lblRegional'), window.getText('lblNational')],
+            datasets: [{
+              label: `${window.getText('yieldTitle')} (${window.getText('yieldUnit')})`,
+              data: [predictedYield, regionalAvg, nationalAvg],
+              backgroundColor: ['rgba(34, 197, 94, 0.8)', 'rgba(59, 130, 246, 0.8)', 'rgba(245, 158, 11, 0.8)'],
+              borderColor: ['rgba(34, 197, 94, 1)', 'rgba(59, 130, 246, 1)', 'rgba(245, 158, 11, 1)'],
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              title: {
+                display: true,
+                text: `${window.getText('lblChartTitle')} (${capitalize(cropForCalc || 'crop')})`,
+                font: { size: 16, weight: 'bold' }
+              },
+              legend: { display: false }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Crop Yield (tonnes per hectare)',
+                  font: { size: 12 }
+                }
+              },
+              x: {
+                ticks: {
+                  font: { size: 12 }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function updateKpisAndDetails(predictedYield, cropForCalc, bestCrop) {
+        const baseByCrop = { wheat: 3.5, rice: 4.2, corn: 5.8, soybean: 2.8, potato: 20, tomato: 35, cotton: 2.2 };
+        const base = baseByCrop[cropForCalc] ?? 3;
+
+        // Suitability score (0-100) from individual factor multipliers
+        const factors = getFactorMultipliers();
+        const score = Math.round(
+          Math.max(0, Math.min(100, (factors.ph * factors.fert * factors.rain * factors.temp * factors.moisture * factors.soilType) * 100))
+        );
+
+        resultElements.kpiBaseline.textContent = base.toFixed(2);
+        resultElements.kpiScore.textContent = String(score);
+        resultElements.gaugePercent.textContent = `${score}%`;
+
+        // Detailed analysis bullets - simple language
+        const details = [
+          `Your ${capitalize(cropForCalc)} can grow about ${base.toFixed(1)} tonnes per hectare in good conditions`,
+          `Your soil acidity is ${formData.soilPh ? `${(factors.ph * 100).toFixed(0)}% good` : 'unknown'} for growing crops`,
+          `Your soil moisture is ${formData.soilMoisture ? `${(factors.moisture * 100).toFixed(0)}% in the target range` : 'unknown'} for this crop`,
+          `Your fertilizer use is ${formData.fertilizer ? `${(factors.fert * 100).toFixed(0)}% effective` : 'unknown'} for helping crops grow`,
+          `Your rainfall is ${formData.rainfall ? `${(factors.rain * 100).toFixed(0)}% good` : 'unknown'} for your crops`,
+          `Your temperature is ${formData.temperature ? `${(factors.temp * 100).toFixed(0)}% suitable` : 'unknown'} for growing crops`
+        ];
+        resultElements.detailedAnalysis.innerHTML = details.map(d => `<li class="flex items-start"><span class="mr-2">${d}</span></li>`).join('');
+
+        // Tailored recommendations - simple language
+        const recs = [];
+        if (!formData.cropType && bestCrop?.crop) {
+          recs.push(`Based on your soil and weather, we recommend planting ${capitalize(bestCrop.crop)} for the best results.`);
+        }
+        if (factors.ph < 0.85) {
+          recs.push('Your soil might be too acidic or too alkaline. Ask a local agricultural officer about adding lime or sulfur to make it better for crops.');
+        }
+        if (factors.fert < 1.0) {
+          recs.push('You might need more fertilizer or better fertilizer. Ask your local agricultural store for advice on what type and how much to use.');
+        } else {
+          recs.push('Your fertilizer use looks good! Keep using the same amount and timing.');
+        }
+        if (factors.rain < 0.9) {
+          recs.push('Your area might not get enough rain. Consider building a small irrigation system or using mulch to keep water in the soil.');
+        }
+        if (factors.temp < 0.9) {
+          recs.push('The temperature might not be perfect for your crop. Try planting at different times of the year when it\'s warmer or cooler.');
+        }
+        if (recs.length === 0) recs.push('Your farm conditions look great! Keep doing what you\'re doing and watch out for pests and weeds.');
+        resultElements.recommendations.innerHTML = recs.map(r => `<li class="flex items-start"><span class="mr-2">${r}</span></li>`).join('');
+
+        // Drivers badges - simple language
+        const drivers = [
+          { name: 'Soil pH', value: factors.ph },
+          { name: 'Fertilizer', value: factors.fert },
+          { name: 'Rainfall', value: factors.rain },
+          { name: 'Temperature', value: factors.temp },
+          { name: 'Soil Moisture', value: factors.moisture },
+          { name: 'Soil Type Fit', value: factors.soilType }
+        ].sort((a, b) => b.value - a.value);
+        resultElements.yieldDrivers.innerHTML = drivers.map(d => {
+          const shade = d.value >= 1 ? 'green' : d.value >= 0.9 ? 'yellow' : 'red';
+          const color = shade === 'green' ? 'bg-green-100 text-green-800 border border-green-200' : shade === 'yellow' ? 'bg-yellow-100 text-yellow-800 border border-yellow-200' : 'bg-red-100 text-red-800 border border-red-200';
+          const status = shade === 'green' ? 'Great!' : shade === 'yellow' ? 'Good' : 'Needs Work';
+          return `<span class="px-4 py-2 rounded-lg text-sm font-medium ${color}">${d.name}: ${status} (${(d.value * 100).toFixed(0)}%)</span>`;
+        }).join(' ');
+      }
+
+      function getFactorMultipliers() {
+        const soilPh = clamp(parseFloat(formData.soilPh), 0, 14, 7);
+        const soilMoisture = clamp(parseFloat(formData.soilMoisture), 0, 100, 55);
+        const fertilizer = clamp(parseFloat(formData.fertilizer), 0, 10000, 0);
+        const rainfall = clamp(parseFloat(formData.rainfall), 0, 5000, 0);
+        const temperature = clamp(parseFloat(formData.temperature), -50, 60, 25);
+
+        const ph = Math.max(0.6, 1 - Math.pow((soilPh - 6.5) / 2.2, 2));
+        const fert = Math.min(1.25, Math.max(0.6, 0.7 + 0.55 * (1 - Math.exp(-fertilizer / 180))));
+        const rain = Math.max(0.6, 1 - Math.abs(rainfall - 900) / 2200);
+        const moisture = Math.max(0.6, 1 - Math.abs(soilMoisture - 55) / 80);
+        const soilType = getSoilTypeFactor(formData.soilType);
+        let temp = 1;
+        if (temperature < 15) temp = 0.85;
+        else if (temperature > 35) temp = 0.8;
+        else if (temperature < 18 || temperature > 30) temp = 0.93;
+        return { ph, fert, rain, temp, moisture, soilType };
+      }
+
+      function createFactorsChart() {
+        if (typeof Chart === 'undefined' || !resultElements.factorsChart) return;
+        const { ph, fert, rain, temp } = getFactorMultipliers();
+        const ctx = resultElements.factorsChart.getContext('2d');
+        if (window.factorsChart) window.factorsChart.destroy();
+        window.factorsChart = new Chart(ctx, {
+          type: 'radar',
+          data: {
+            labels: [window.getText('lblSoilPh'), window.getText('lblFert'), window.getText('lblRain'), window.getText('lblTemp'), window.getText('lblMoisture'), window.getText('lblSoilType')],
+            datasets: [{
+              label: window.getText('lblScoreTitle'),
+              data: [ph, fert, rain, temp, getFactorMultipliers().moisture, getFactorMultipliers().soilType],
+              backgroundColor: 'rgba(34,197,94,0.3)',
+              borderColor: 'rgba(34,197,94,1)',
+              pointBackgroundColor: 'rgba(34,197,94,1)',
+              pointBorderColor: '#fff',
+              pointBorderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              title: {
+                display: true,
+                text: window.getText('lblScoreTitle'),
+                font: { size: 14, weight: 'bold' }
+              },
+              legend: { display: false }
+            },
+            scales: {
+              r: {
+                suggestedMin: 0.6,
+                suggestedMax: 1.25,
+                ticks: {
+                  display: false,
+                  stepSize: 0.2
+                },
+                pointLabels: {
+                  font: { size: 12 }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function drawScoreGauge() {
+        if (!resultElements.scoreGauge) return;
+        const canvas = resultElements.scoreGauge;
+        const ctx = canvas.getContext('2d');
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = Math.min(centerX, centerY) - 10;
+
+        // Get score
+        const score = parseInt(resultElements.kpiScore.textContent || '0', 10);
+        const endAngle = Math.PI * (1 + score / 100); // from 180deg to 360deg
+
+        // Clear
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Background arc
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, Math.PI, 2 * Math.PI);
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 16;
+        ctx.stroke();
+
+        // Color for score
+        const stroke = score >= 75 ? '#22c55e' : score >= 55 ? '#f59e0b' : '#ef4444';
+
+        // Foreground arc
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius, Math.PI, endAngle);
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 16;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+
+      // Downloads
+      function downloadAsCsv() {
+        const rows = [
+          ['Latitude', 'Longitude', 'Crop Used', 'Soil Type', 'Soil pH', 'Soil Moisture (%)', 'Fertilizer (kg/ha)', 'Rainfall (mm)', 'Temperature (°C)', 'Predicted Yield (t/ha)', 'Baseline (t/ha)', 'Suitability Score', 'Top Drivers'],
+          [
+            formData.latitude,
+            formData.longitude,
+            getEffectiveCrop(getBestCropRecommendation()),
+            formData.soilType,
+            formData.soilPh,
+            formData.soilMoisture,
+            formData.fertilizer,
+            formData.rainfall,
+            formData.temperature,
+            resultElements.predictionValue.textContent,
+            resultElements.kpiBaseline.textContent,
+            resultElements.kpiScore.textContent,
+            (resultElements.yieldDrivers.textContent || '').replace(/\s+/g, ' ').trim()
+          ]
+        ];
+        const csv = rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'yield_prediction.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function downloadAsPdf() {
+        const printWindow = window.open('', '_blank');
+        const html = `<!DOCTYPE html><html><head><title>Yield Prediction</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css"></head><body class=\"p-6\">${document.getElementById('results-section').outerHTML}</body></html>`;
+        printWindow.document.open();
+        printWindow.document.write(html);
+        printWindow.document.close();
+        printWindow.focus();
+        printWindow.print();
+      }
+
+      // Validation
+      function validateLocation() {
+        clearErrors();
+
+        // Check if coordinates are provided
+        if (!formData.latitude || !formData.longitude) {
+          alert('Please provide both latitude and longitude coordinates for your farm location.');
+          return false;
+        }
+
+        const lat = parseFloat(formData.latitude);
+        const lon = parseFloat(formData.longitude);
+        let ok = true;
+
+        if (Number.isNaN(lat) || lat < -90 || lat > 90) {
+          errorEls.latitude.classList.remove('hidden');
+          errorEls.latitude.textContent = 'Latitude must be a number between -90 and 90.';
+          ok = false;
+        }
+        if (Number.isNaN(lon) || lon < -180 || lon > 180) {
+          errorEls.longitude.classList.remove('hidden');
+          errorEls.longitude.textContent = 'Longitude must be a number between -180 and 180.';
+          ok = false;
+        }
+
+        if (ok) {
+          // Show success message
+          console.log('Location validated successfully:', lat, lon);
+        }
+
+        return ok;
+      }
+      function clearErrors() {
+        Object.values(errorEls).forEach(el => { el.classList.add('hidden'); el.textContent = ''; });
+      }
+      function clearErrorsOnType(e) {
+        if (e.target === formElements.latitude) { errorEls.latitude.classList.add('hidden'); errorEls.latitude.textContent = ''; }
+        if (e.target === formElements.longitude) { errorEls.longitude.classList.add('hidden'); errorEls.longitude.textContent = ''; }
+      }
+
+      // Utils
+      function getSoilTypeFactor(type) {
+        const map = {
+          loam: 1.1,
+          silty: 1.05,
+          clay: 0.95,
+          sandy: 0.9,
+          peaty: 0.95,
+          chalky: 0.9
+        };
+        return map[type] || 1;
+      }
+      function clamp(v, min, max, fallback) {
+        if (Number.isNaN(v)) return fallback;
+        return Math.min(max, Math.max(min, v));
+      }
+      function capitalize(s) {
+        if (!s) return '';
+        return s.charAt(0).toUpperCase() + s.slice(1);
+      }
+
+      // Loading
+      function showLoading(message, submessage = 'This may take a few moments') {
+        loadingElements.text.textContent = message;
+        loadingElements.subtext.textContent = submessage;
+        loadingElements.overlay.classList.remove('hidden');
+      }
+      function hideLoading() {
+        loadingElements.overlay.classList.add('hidden');
+      }
+
+      // Manual location toggle
+      function setupManualLocationToggle() {
+        const toggleBtn = document.getElementById('toggle-manual');
+        const manualDiv = document.getElementById('manual-location');
+
+        if (toggleBtn && manualDiv) {
+          toggleBtn.addEventListener('click', () => {
+            manualDiv.classList.toggle('hidden');
+            const isHidden = manualDiv.classList.contains('hidden');
+            toggleBtn.innerHTML = isHidden
+              ? getText('showManual')
+              : getText('hideManual');
+          });
+        }
+      }
+
+      // Start
+      init();
+
+
+
+
+      // Authentication Check
+      function checkAuth() {
+        const user = getUser();
+        if (!user) {
+          // User not logged in, redirect to login page
+          alert('Please login first to access this page.');
+          window.location.href = 'login.html';
+          return false;
+        }
+        return true;
+      }
+
+      // Check authentication before navigating to protected pages
+      function checkAuthBeforeNavigate(event) {
+        const user = getUser();
+        if (!user) {
+          event.preventDefault();
+          alert('Please login first to access this page.');
+          window.location.href = 'login.html';
+          return false;
+        }
+        return true;
+      }
+
+      // Get user from localStorage
+      function getUser() {
+        try {
+          return JSON.parse(localStorage.getItem('sc_user') || 'null');
+        } catch {
+          return null;
+        }
+      }
+
+      // Update login button to show user info and logout option
+      function updateAuthUI() {
+        const user = getUser();
+        const authBtn = document.getElementById('auth-btn');
+        if (!authBtn) return;
+
+        if (user) {
+          // User is logged in, show user info and logout
+          authBtn.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <i class="fa-solid fa-user-circle"></i>
+              <span>${user.name || user.email}</span>
+              <button onclick="logout()" style="background: none; border: none; color: inherit; cursor: pointer; padding: 4px 8px; border-radius: 4px; background: rgba(255,255,255,0.1);">
+                <i class="fa-solid fa-sign-out-alt"></i> Logout
+              </button>
+            </div>
+          `;
+          authBtn.removeAttribute('href');
+        } else {
+          // User not logged in, show login button
+          authBtn.innerHTML = '<i class="fa-solid fa-user"></i> Login';
+          authBtn.href = 'login.html';
+        }
+      }
+
+      // Logout function
+      function logout() {
+        if (confirm('Are you sure you want to logout?')) {
+          localStorage.removeItem('sc_user');
+          window.location.href = 'login.html';
+        }
+      }
+
+      // Initialize on page load
+      document.addEventListener('DOMContentLoaded', function () {
+        checkAuth();
+        updateAuthUI();
+      });
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,108 @@
+/* Reset & Base */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body, html {
+  font-family: 'Segoe UI', sans-serif;
+  background-color: #fefae0; /* Cream */
+  color: #1b4332; /* Bottle green text */
+  scroll-behavior: smooth;
+}
+
+/* Hero Section with Background Image */
+.hero {
+  background: url('background.jpg') no-repeat center center/cover;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+}
+
+/* Container Box */
+.hero-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(27, 67, 50, 0.8); /* Bottle green overlay */
+  border-radius: 12px;
+  padding: 40px;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+}
+
+/* Left Section */
+.hero-left {
+  flex: 1 1 300px;
+  max-width: 400px;
+  text-align: center;
+}
+
+.hero-logo {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  margin-bottom: 20px;
+  border: 3px solid #fff;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+}
+
+.hero-left h1 {
+  font-size: 26px;
+  color: #fefae0; /* Cream */
+  margin-bottom: 10px;
+}
+
+.hero-left p {
+  font-size: 16px;
+  color: #d8f3dc;
+  margin-bottom: 20px;
+}
+
+/* Buttons Container */
+.hero-buttons {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+/* Base Button Styling */
+.cta-button {
+  display: inline-block;
+  padding: 12px 26px;
+  background: linear-gradient(135deg, #e9c46a, #f1c27d); /* Gradient mustard */
+  color: #1b4332;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: bold;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+  transition: all 0.3s ease;
+}
+
+/* Hover Effect */
+.cta-button:hover {
+  background: linear-gradient(135deg, #ffd54f, #ffeaa7);
+  transform: scale(1.05);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+/* Login Button Styling */
+.cta-button.login-btn {
+  background: linear-gradient(135deg, #1b4332, #2d6a4f); /* Bottle green gradient */
+  color: #fefae0 !important; /* Cream text */
+  border: none;
+}
+
+/* Hover state */
+.cta-button.login-btn:hover {
+  background: linear-gradient(135deg, #2d6a4f, #40916c);
+  transform: scale(1.05);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}

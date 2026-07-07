@@ -1,0 +1,9 @@
+@echo off
+echo Starting SmartCrop Application...
+echo.
+echo Installing dependencies if needed...
+pip install flask requests --user
+echo.
+echo Starting Flask server...
+python app.py
+pause

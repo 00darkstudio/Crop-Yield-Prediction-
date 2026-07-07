@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartCrop - Insights</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="footer.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="insights.css">
+  <link rel="stylesheet" href="chatbot.css">
+  <script src="chatbot.js" defer></script>
+
+  <!-- Page-specific header alignment tweaks -->
+
+</head>
+
+<body>
+  <header>
+    <div class="logo"><a href="index.html"><i class="fa-solid fa-leaf"></i> SmartCrop</a></div>
+    <nav>
+      <ul>
+        <li><a href="home.html"><i class="fa-solid fa-house"></i> Home</a></li>
+        <li><a href="features.html"><i class="fa-solid fa-bolt"></i> Features</a></li>
+        <li><a href="predict.html"><i class="fa-solid fa-chart-line"></i> Predict</a></li>
+        <li><a href="insights.html" class="active"><i class="fa-solid fa-lightbulb"></i> Insights</a></li>
+        <li><a href="contact.html"><i class="fa-solid fa-envelope"></i> Contact</a></li>
+      </ul>
+    </nav>
+    <div class="header-right">
+      <select class="lang-select" aria-label="Language">
+        <option value="en" selected>English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="ta">தமிழ்</option>
+        <option value="te">తెలుగు</option>
+      </select>
+      <a href="login.html" class="login-btn" id="auth-btn"><i class="fa-solid fa-user"></i> Login</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Insights</h1>
+    <p class="subtitle" id="greeting">Actionable guidance based on seasonal needs, crop type, and conditions.</p>
+
+    <!-- KPI tiles -->
+    <div class="kpis">
+      <div class="kpi">
+        <div class="label">Avg. Yield (t/ha)</div>
+        <div class="value" id="kpi-yield">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Rainfall (mm)</div>
+        <div class="value" id="kpi-rain">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Soil pH</div>
+        <div class="value" id="kpi-ph">—</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Fertilizer (kg/ha)</div>
+        <div class="value" id="kpi-fert">—</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Left: charts and tips -->
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <h3><i class="fa-solid fa-chart-area" style="color:#22c55e"></i> Seasonal Outlook</h3>
+          <canvas id="season-chart" height="120"></canvas>
+        </div>
+
+        <div class="card">
+          <h3><i class="fa-solid fa-seedling" style="color:#16a34a"></i> Quick Tips</h3>
+          <div class="tips" id="tips"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <h3><i class="fa-solid fa-bug" style="color:#ef4444"></i> Pest & Disease Risk</h3>
+          <div class="risk-grid" id="risk-grid"></div>
+        </div>
+      </div>
+
+      <!-- Right: checklist and resources -->
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <h3><i class="fa-solid fa-clipboard-check" style="color:#16a34a"></i> Weekly Checklist</h3>
+          <ul class="list" id="checklist"></ul>
+        </div>
+        <div class="card">
+          <h3><i class="fa-solid fa-book-open" style="color:#22c55e"></i> Guides & Resources</h3>
+          <ul class="list">
+            <li><a href="#" target="_blank">Fertilizer best practices by crop</a></li>
+            <li><a href="#" target="_blank">Irrigation scheduling basics</a></li>
+            <li><a href="#" target="_blank">Managing soil pH effectively</a></li>
+            <li><a href="#" target="_blank">Disease scouting calendar</a></li>
+          </ul>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <h3><i class="fa-solid fa-indian-rupee-sign" style="color:#0ea5e9"></i> Market Prices</h3>
+          <div class="ticker" id="ticker"></div>
+        </div>
+
+        <div class="card" style="margin-top:14px;">
+          <h3><i class="fa-solid fa-circle-question" style="color:#22c55e"></i> FAQ</h3>
+          <div id="faq">
+            <div class="faq-item">
+              <div class="faq-q">How often should I update field data? <i class="fa-solid fa-chevron-down"></i></div>
+              <div class="faq-a">Update whenever you change crop, fertilizer plan, or observe notable weather events.
+                Monthly is a good cadence.</div>
+            </div>
+            <div class="faq-item">
+              <div class="faq-q">What improves prediction accuracy most? <i class="fa-solid fa-chevron-down"></i></div>
+              <div class="faq-a">Accurate soil pH and recent rainfall/temperature inputs have the largest impact.</div>
+            </div>
+            <div class="faq-item">
+              <div class="faq-q">Can I export insights? <i class="fa-solid fa-chevron-down"></i></div>
+              <div class="faq-a">Use your browser Print to PDF for a portable report of this page.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-container">
+      <div>
+        <div class="brand"><i class="fa-solid fa-seedling"></i><span>SmartCrop</span></div>
+        <p>Advanced crop yield prediction for everyone</p>
+      </div>
+      <div class="copyright">
+        <p>&copy; 2025 SmartCrop. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Get user from localStorage
+    function getUser() {
+      try {
+        return JSON.parse(localStorage.getItem('sc_user') || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    // Update login button to show user info and logout option
+    function updateAuthUI() {
+      const user = getUser();
+      const authBtn = document.getElementById('auth-btn');
+
+      if (user && authBtn) {
+        // User is logged in, show user info and logout
+        authBtn.innerHTML = `
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-user-circle"></i>
+            <span>${user.name || user.email}</span>
+            <button onclick="logout()" style="background: none; border: none; color: inherit; cursor: pointer; padding: 4px 8px; border-radius: 4px; background: rgba(255,255,255,0.1);">
+              <i class="fa-solid fa-sign-out-alt"></i> Logout
+            </button>
+          </div>
+        `;
+        authBtn.removeAttribute('href');
+      } else if (authBtn) {
+        // User not logged in, show login button
+        authBtn.innerHTML = '<i class="fa-solid fa-user"></i> Login';
+        authBtn.href = 'login.html';
+      }
+    }
+
+    // Logout function
+    function logout() {
+      if (confirm('Are you sure you want to logout?')) {
+        localStorage.removeItem('sc_user');
+        window.location.href = 'login.html';
+      }
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', updateAuthUI);
+
+
+    // Pull last-used data from localStorage (from predict page if present)
+    const saved = JSON.parse(localStorage.getItem('harvestForecastData') || 'null');
+    const crop = saved?.cropType || 'crop';
+    document.getElementById('greeting').textContent = `Personalized insights for your ${crop} and season.`;
+
+    // Populate KPI tiles
+    document.getElementById('kpi-yield').textContent = saved ? (saved.predictedYield || '—') : '—';
+    document.getElementById('kpi-rain').textContent = saved?.rainfall || '—';
+    document.getElementById('kpi-ph').textContent = saved?.soilPh || '—';
+    document.getElementById('kpi-fert').textContent = saved?.fertilizer || '—';
+
+    // Chart: simple seasonal rainfall/temperature proxy
+    const ctx = document.getElementById('season-chart').getContext('2d');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        datasets: [
+          { label: 'Rainfall (mm)', data: [60, 50, 55, 70, 90, 110, 140, 130, 100, 80, 65, 60], borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.15)', fill: true, tension: 0.3 },
+          { label: 'Temp (°C)', data: [20, 21, 23, 25, 27, 29, 31, 30, 28, 26, 24, 21], yAxisID: 'y1', borderColor: '#0ea5e9', backgroundColor: 'rgba(14,165,233,0.15)', fill: true, tension: 0.3 }
+        ]
+      },
+      options: { responsive: true, scales: { y: { beginAtZero: true, title: { display: true, text: 'Rainfall' } }, y1: { beginAtZero: false, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Temp' } } }, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    // Tips based on factors
+    const tipsWrap = document.getElementById('tips');
+    const tips = [];
+    if (!saved?.soilPh || saved?.soilPh < 6 || saved?.soilPh > 7.5) tips.push('Adjust soil pH towards 6.5 for optimal nutrient uptake.');
+    if (!saved?.rainfall || Number(saved?.rainfall) < 850) tips.push('Consider mulching and supplemental irrigation to retain moisture.');
+    if (!saved?.fertilizer || Number(saved?.fertilizer) < 120) tips.push('Split fertilizer applications to improve efficiency and reduce loss.');
+    if (tips.length === 0) tips.push('Conditions look favorable. Focus on pest scouting and weed control this week.');
+    tipsWrap.innerHTML = tips.map(t => `<div class="tip">${t}</div>`).join('');
+
+    // Weekly checklist
+    const checklist = [
+      'Scout fields for early pest or disease signs',
+      'Check soil moisture 10–15 cm below surface',
+      'Calibrate irrigation schedule for the week',
+      'Verify fertilizer storage is dry and sealed',
+      'Review 7-day weather forecast before field work'
+    ];
+    document.getElementById('checklist').innerHTML = checklist.map(i => `<li>${i}</li>`).join('');
+
+    // CSS-only Risk board (no charts)
+    const riskData = [
+      { name: 'Aphids', level: 30, color: '#86efac' },
+      { name: 'Armyworm', level: 55, color: '#fde68a' },
+      { name: 'Rust', level: 40, color: '#93c5fd' },
+      { name: 'Blight', level: 70, color: '#fca5a5' },
+      { name: 'Weeds', level: 35, color: '#bbf7d0' }
+    ];
+    const riskGrid = document.getElementById('risk-grid');
+    riskGrid.innerHTML = riskData.map(r => {
+      const cls = r.level >= 65 ? 'risk-high' : r.level >= 45 ? 'risk-med' : 'risk-low';
+      return `<div class="risk-item">
+        <div class="risk-name">${r.name}</div>
+        <div class="risk-bar"><span style="width:${r.level}%; background:${r.color}"></span></div>
+        <div class="risk-pill ${cls}">${r.level}%</div>
+      </div>`;
+    }).join('');
+
+    // Market prices ticker (static sample)
+    const ticker = document.getElementById('ticker');
+    const prices = [
+      { name: 'Wheat', price: 2100, unit: '₹/qtl' },
+      { name: 'Rice', price: 2400, unit: '₹/qtl' },
+      { name: 'Maize', price: 1900, unit: '₹/qtl' },
+      { name: 'Cotton', price: 6600, unit: '₹/qtl' }
+    ];
+    ticker.innerHTML = prices.map(p => `<span class="price">${p.name}: <strong>${p.price}</strong> ${p.unit}</span>`).join('');
+
+    // FAQ accordion
+    document.querySelectorAll('.faq-q').forEach(q => {
+      q.addEventListener('click', () => {
+        const a = q.nextElementSibling; a.style.display = a.style.display === 'block' ? 'none' : 'block';
+        q.querySelector('i')?.classList.toggle('fa-chevron-up');
+      });
+    });
+  </script>
+</body>
+
+</html>

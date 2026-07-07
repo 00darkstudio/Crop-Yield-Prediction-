@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartCrop - Home</title>
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="features.css">
+  <link rel="stylesheet" href="footer.css">
+  <link rel="stylesheet" href="chatbot.css">
+  <script src="chatbot.js" defer></script>
+</head>
+
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo"><a href="index.html"><i class="fa-solid fa-leaf"></i> SmartCrop</a></div>
+    <nav>
+      <ul>
+        <li><a href="home.html"><i class="fa-solid fa-house"></i> Home</a></li>
+        <li><a href="features.html"><i class="fa-solid fa-bolt"></i> Features</a></li>
+        <li><a href="predict.html"><i class="fa-solid fa-chart-line"></i> Predict</a></li>
+        <li><a href="insights.html"><i class="fa-solid fa-lightbulb"></i> Insights</a></li>
+        <li><a href="contact.html"><i class="fa-solid fa-envelope"></i> Contact</a></li>
+      </ul>
+    </nav>
+
+    <div class="header-right">
+      <select class="lang-select" aria-label="Language">
+        <option value="en" selected>English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="ta">தமிழ்</option>
+        <option value="te">తెలుగు</option>
+      </select>
+      <a href="login.html" class="login-btn" id="auth-btn"><i class="fa-solid fa-user"></i> Login</a>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="home" class="hero">
+    <div class="hero-content">
+      <h1>AI-Powered Crop Yield Prediction</h1>
+      <p>Helping farmers make data-driven decisions for better harvests.</p>
+      <a href="predict.html" class="cta-btn" onclick="return checkAuthBeforeNavigate(event)">Predict Yield</a>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="features">
+    <h2>Why Choose SmartCrop?</h2>
+    <div class="feature-cards">
+      <div class="feature-card">
+        <h3>Weather-based Yield Forecast</h3>
+        <p>Accurate yield predictions using weather data.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Soil & Crop Health Analysis</h3>
+        <p>Insights into soil fertility and crop health.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Data-Driven Recommendations</h3>
+        <p>Get suggestions for crop planning and fertilizer usage.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Insights Section -->
+  <section id="insights" class="insights">
+    <h2>Crop Insights</h2>
+    <p>Get detailed insights about soil, weather, and crop growth trends.</p>
+
+    <div class="insight-cards">
+      <div class="insight-card">
+        <i class="fa-solid fa-temperature-half"></i>
+        <h3>Temperature Trends</h3>
+        <p>Analyze how temperature affects crop growth throughout the season.</p>
+      </div>
+      <div class="insight-card">
+        <i class="fa-solid fa-droplet"></i>
+        <h3>Soil Moisture</h3>
+        <p>Monitor soil hydration levels for optimal irrigation and yield.</p>
+      </div>
+      <div class="insight-card">
+        <i class="fa-solid fa-seedling"></i>
+        <h3>Crop Health</h3>
+        <p>Track plant health and detect early signs of disease or nutrient deficiency.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container mx-auto px-4 footer-container">
+      <div>
+        <div class="brand">
+          <i class="fa-solid fa-seedling"></i>
+          <span>SmartCrop</span>
+        </div>
+        <p>Advanced crop yield prediction for everyone</p>
+      </div>
+      <div class="copyright">
+        <p>&copy; 2025 SmartCrop. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Get user from localStorage
+    function getUser() {
+      try {
+        return JSON.parse(localStorage.getItem('sc_user') || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    // Update header auth button to show user name when logged in
+    function updateAuthUI() {
+      const user = getUser();
+      const authBtn = document.getElementById('auth-btn');
+      if (!authBtn) return;
+
+      if (user) {
+        authBtn.innerHTML = `<i class="fa-solid fa-user-circle"></i> ${user.name || user.email}`;
+        authBtn.href = 'javascript:void(0)';
+      } else {
+        authBtn.innerHTML = '<i class="fa-solid fa-user"></i> Login';
+        authBtn.href = 'login.html';
+      }
+    }
+
+    // Check authentication before navigating to protected pages
+    function checkAuthBeforeNavigate(event) {
+      if (!getUser()) {
+        event.preventDefault();
+        alert('Please login first to access this page.');
+        window.location.href = 'login.html';
+        return false;
+      }
+      return true;
+    }
+
+    // Initialize auth UI on page load
+    document.addEventListener('DOMContentLoaded', function () {
+      updateAuthUI();
+    });
+  </script>
+
+</body>
+
+</html>

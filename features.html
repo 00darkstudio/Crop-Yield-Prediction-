@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartCrop - Features</title>
+
+  <!-- Font Awesome for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="footer.css">
+  <link rel="stylesheet" href="features.css">
+  <link rel="stylesheet" href="chatbot.css">
+  <script src="chatbot.js" defer></script>
+</head>
+
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="logo"><a href="index.html"><i class="fa-solid fa-leaf"></i> SmartCrop</a></div>
+
+    <nav>
+      <ul>
+        <li><a href="home.html"><i class="fa-solid fa-house"></i> Home</a></li>
+        <li><a href="features.html" class="active"><i class="fa-solid fa-bolt"></i> Features</a></li>
+        <li><a href="predict.html"><i class="fa-solid fa-chart-line"></i> Predict</a></li>
+        <li><a href="insights.html"><i class="fa-solid fa-lightbulb"></i> Insights</a></li>
+        <li><a href="contact.html"><i class="fa-solid fa-envelope"></i> Contact</a></li>
+      </ul>
+    </nav>
+
+    <div class="header-right">
+      <select class="lang-select" aria-label="Language">
+        <option value="en" selected>English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="ta">தமிழ்</option>
+        <option value="te">తెలుగు</option>
+      </select>
+      <a href="login.html" class="login-btn" id="auth-btn"><i class="fa-solid fa-user"></i> Login</a>
+    </div>
+  </header>
+
+  <!-- Features Section -->
+  <section class="features">
+    <h1 class="section-title">Our Features</h1>
+    <div class="features-container"> <!-- fixed class name -->
+
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-chart-line"></i></div>
+        <img src="image4.png" alt="Yield Prediction" />
+        <h3>Yield Prediction</h3>
+        <p>Accurate forecasting of crop yields using weather, soil, and remote sensing data.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-vial"></i></div>
+        <img src="image5.png" alt="Soil Analysis" />
+        <h3>Soil Analysis</h3>
+        <p>Get insights into soil fertility, nutrient levels, and pH balance for better planning.</p>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-cloud-sun"></i></div>
+        <img src="image6.png" alt="Weather Forecast" />
+        <h3>Weather Forecasting</h3>
+        <p>Smart weather-based alerts help farmers prepare for climatic challenges in advance.</p>
+      </div>
+
+
+      <div class="feature-card">
+        <div class="feature-icon"><i class="fa-solid fa-droplet"></i></div>
+        <img src="image8.png" alt="Smart Irrigation" />
+        <h3>Smart Irrigation</h3>
+        <p>AI-driven irrigation management optimizes water usage and reduces costs.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Highlights / KPIs -->
+  <section class="kpis">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">Models Trained</div>
+        <div class="value">250+</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Supported Crops</div>
+        <div class="value">30+</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Avg. Accuracy</div>
+        <div class="value accent">92%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Regions Covered</div>
+        <div class="value">50+</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Unique Capabilities -->
+  <section class="unique-section">
+    <div class="wrap">
+      <h2 class="section-title">What makes SmartCrop unique</h2>
+      <p class="section-sub">A blend of AI-driven insights and farmer-first design.</p>
+      <div class="unique-badges">
+        <span class="badge green">AI + Agronomy</span>
+        <span class="badge blue">Offline-ready</span>
+        <span class="badge orange">Regional Models</span>
+        <span class="badge red">Risk Alerts</span>
+        <span class="badge sky">Satellite Fusion</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Workflow Timeline -->
+  <section class="workflow">
+    <div class="grid">
+      <div class="workflow-card">
+        <div class="step">Step 1</div>
+        <div class="title">Capture Farm Context</div>
+        <p>Location, soil pH, crop type, and recent fertilizer practices create a precise starting point.</p>
+      </div>
+      <div class="workflow-card">
+        <div class="step">Step 2</div>
+        <div class="title">Fuse Weather & Satellite</div>
+        <p>We merge historical climate and remote sensing signals to capture real-world stress.</p>
+      </div>
+      <div class="workflow-card">
+        <div class="step">Step 3</div>
+        <div class="title">Predict & Recommend</div>
+        <p>SmartCrop delivers yield, risk, and the top drivers that move your numbers.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container mx-auto px-4 footer-container">
+      <div>
+        <div class="brand">
+          <i class="fa-solid fa-seedling"></i>
+          <span>SmartCrop</span>
+        </div>
+        <p>Advanced crop yield prediction for everyone</p>
+      </div>
+      <div class="copyright">
+        <p>&copy; 2025 SmartCrop. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Get user from localStorage
+    function getUser() {
+      try {
+        return JSON.parse(localStorage.getItem('sc_user') || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    // Initialize on page load
+    document.addEventListener('DOMContentLoaded', function () { });
+  </script>
+  <script>
+    // Get user from localStorage
+    function getUser() {
+      try {
+        return JSON.parse(localStorage.getItem('sc_user') || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    // Update login button to show user info and logout option
+    function updateAuthUI() {
+      const user = getUser();
+      const authBtn = document.getElementById('auth-btn');
+
+      if (user && authBtn) {
+        // User is logged in, show user info and logout
+        authBtn.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-user-circle"></i>
+          <span>${user.name || user.email}</span>
+          <button onclick="logout()" style="background: none; border: none; color: inherit; cursor: pointer; padding: 4px 8px; border-radius: 4px; background: rgba(255,255,255,0.1);">
+            <i class="fa-solid fa-sign-out-alt"></i> Logout
+          </button>
+        </div>
+      `;
+        authBtn.removeAttribute('href');
+      } else if (authBtn) {
+        // User not logged in, show login button
+        authBtn.innerHTML = '<i class="fa-solid fa-user"></i> Login';
+        authBtn.href = 'login.html';
+      }
+    }
+
+    // Logout function
+    function logout() {
+      if (confirm('Are you sure you want to logout?')) {
+        localStorage.removeItem('sc_user');
+        window.location.href = 'login.html';
+      }
+    }
+
+    // Check authentication before navigating to protected pages
+    function checkAuthBeforeNavigate(event) {
+      if (!getUser()) {
+        event.preventDefault();
+        alert('Please login first to access this page.');
+        window.location.href = 'login.html';
+        return false;
+      }
+      return true;
+    }
+
+    // Initialize authentication check on page load
+    document.addEventListener('DOMContentLoaded', function () { });
+  </script>
+</body>
+
+</html>

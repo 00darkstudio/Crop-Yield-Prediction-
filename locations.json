@@ -1,0 +1,94 @@
+{
+    "Mysuru": {
+        "Mysuru Taluk": {
+            "Varuna": {
+                "lat": 12.3051,
+                "lon": 76.7126
+            },
+            "Jayapura": {
+                "lat": 12.2458,
+                "lon": 76.6003
+            },
+            "Yelwal": {
+                "lat": 12.3654,
+                "lon": 76.5601
+            }
+        },
+        "Nanjangud": {
+            "Hullahalli": {
+                "lat": 12.0667,
+                "lon": 76.6167
+            },
+            "Kavalande": {
+                "lat": 12.0833,
+                "lon": 76.7833
+            }
+        }
+    },
+    "Mandya": {
+        "Mandya Taluk": {
+            "Mandya City": {
+                "lat": 12.5206,
+                "lon": 76.8951
+            },
+            "Keragodu": {
+                "lat": 12.5833,
+                "lon": 76.9667
+            }
+        },
+        "Maddur": {
+            "Maddur Town": {
+                "lat": 12.5855,
+                "lon": 77.0450
+            },
+            "Koppa": {
+                "lat": 12.6333,
+                "lon": 77.0167
+            }
+        }
+    },
+    "Thanjavur": {
+        "Thanjavur": {
+            "Vallam": {
+                "lat": 10.7180,
+                "lon": 79.0650
+            },
+            "Nanjikottai": {
+                "lat": 10.7500,
+                "lon": 79.1167
+            }
+        },
+        "Kumbakonam": {
+            "Swamimalai": {
+                "lat": 10.9567,
+                "lon": 79.3242
+            },
+            "Darasuram": {
+                "lat": 10.9419,
+                "lon": 79.3547
+            }
+        }
+    },
+    "Guntur": {
+        "Guntur": {
+            "Pedakakani": {
+                "lat": 16.3333,
+                "lon": 80.5000
+            },
+            "Tadepalle": {
+                "lat": 16.4833,
+                "lon": 80.6000
+            }
+        },
+        "Tenali": {
+            "Tenali Town": {
+                "lat": 16.2431,
+                "lon": 80.6409
+            },
+            "Chebrolu": {
+                "lat": 16.1833,
+                "lon": 80.5333
+            }
+        }
+    }
+}
